@@ -27,7 +27,7 @@
   font-variant-numeric: tabular-nums;
 }
 .passoAtual { color: var(--cor-tinta); }
-.passoAtual .passoNumero { background: var(--cor-folha); border-color: var(--cor-folha); color: var(--cor-sobre-folha); }
+.passoAtual .passoNumero { background: var(--cor-folha); border-color: var(--cor-folha); color: var(--cor-sobre-acao); }
 .passoFeito .passoNumero { background: var(--cor-ok-clara); border-color: var(--cor-ok-borda); color: var(--cor-ok-escura); }
 
 /* ---------- passos 1 e 2 ---------- */

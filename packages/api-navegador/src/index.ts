@@ -122,7 +122,9 @@ export async function recomecarDemonstracao(): Promise<void> {
   }
   // Guardados do aparelho que apontam para os dados antigos: sessão, fila/catálogo do caixa, carrinho do site.
   try {
+    const tema = localStorage.getItem('ckfrutas.tema'); // modo claro/escuro é preferência, não dado da demonstração
     localStorage.clear();
+    if (tema) localStorage.setItem('ckfrutas.tema', tema);
     sessionStorage.clear();
   } catch {
     /* sem armazenamento */
@@ -167,6 +169,13 @@ const ESTILO = `
   border:1px solid #d6d6d3;background:#fafaf9;color:#161616;font:inherit;text-decoration:none;cursor:pointer}
 .ckdemo-menu button.ckdemo-perigo{color:#9b2c1f}
 @media print{.ckdemo-selo{display:none}}
+[data-tema=escuro] .ckdemo-veu{background:#121211;color:#ececea}
+[data-tema=escuro] .ckdemo-caixa p,[data-tema=escuro] .ckdemo-menu p{color:#a8a8a4}
+[data-tema=escuro] .ckdemo-etapa{color:#ececea!important}
+[data-tema=escuro] .ckdemo-barra{background:#333}
+[data-tema=escuro] .ckdemo-selo>button,[data-tema=escuro] .ckdemo-menu{background:#1c1c1b;color:#ececea;border-color:#3a3a37}
+[data-tema=escuro] .ckdemo-menu a,[data-tema=escuro] .ckdemo-menu button{background:#232322;color:#ececea;border-color:#3a3a37}
+[data-tema=escuro] .ckdemo-menu button.ckdemo-perigo{color:#ef6a5f}
 `;
 
 function garantirEstilo() {

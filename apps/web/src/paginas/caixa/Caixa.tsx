@@ -16,6 +16,7 @@ import { JanelaAbrirCaixa } from './JanelaAbrirCaixa.tsx';
 import { JanelaMovimento } from './JanelaMovimento.tsx';
 import { JanelaFecharCaixa } from './JanelaFecharCaixa.tsx';
 import { useSessaoCaixa } from './useSessaoCaixa.ts';
+import { BotaoTema } from '../../tema/BotaoTema.tsx';
 import { totalItem } from '@frutas/dominio';
 import { buscarPorNome, indexarCatalogo, pesoDigitadoParaMilesimos, resolverEntrada } from './entrada.ts';
 import { obterPesoDaBalanca } from './balanca.ts';
@@ -671,6 +672,7 @@ export function TelaCaixa() {
               <span className={css.rotuloBarra}>Retaguarda</span>
             </button>
           )}
+          <BotaoTema className={css.botaoBarra} />
           <button type="button" className={css.botaoBarra} onClick={() => podeDeixarOCaixa() && void sair()} aria-label="Sair" title="Sair">
             <Icone nome="sair" tamanho={18} />
             <span className={css.rotuloBarra}>Sair</span>

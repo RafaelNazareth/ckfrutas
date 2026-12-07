@@ -11,6 +11,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet" />
     <title>CK Frutas</title>
+    <!-- Modo claro/escuro antes de pintar (escolha guardada no aparelho; sem escolha, segue o sistema). Ver src/tema. -->
+    <script>
+      try {
+        var t = localStorage.getItem('ckfrutas.tema');
+        if (t !== 'claro' && t !== 'escuro') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro';
+        document.documentElement.dataset.tema = t;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="raiz"></div>

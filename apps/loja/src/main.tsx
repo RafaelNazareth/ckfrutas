@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 import { ProvedorLoja } from './estado.tsx';
 import './estilos.css';
+import { acompanharTema } from './tema.ts';
+
+acompanharTema();
 
 async function iniciar() {
   // Demonstração integrada (GitHub Pages): a API passa a rodar nesta página ANTES do primeiro pedido ao /api.

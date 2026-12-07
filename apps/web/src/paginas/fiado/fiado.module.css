@@ -84,7 +84,7 @@
 }
 .segmento:hover { border-color: var(--cor-folha); background: var(--cor-superficie-2); }
 .segmentoAtivo,
-.segmentoAtivo:hover { background: var(--cor-folha); border-color: var(--cor-folha); color: var(--cor-sobre-folha); }
+.segmentoAtivo:hover { background: var(--cor-folha); border-color: var(--cor-folha); color: var(--cor-sobre-acao); }
 
 /* ---------- seletor de cliente ---------- */
 .seletorLista {

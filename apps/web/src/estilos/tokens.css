@@ -63,6 +63,12 @@
   --cor-linha: #e3e3e1;        /* bordas */
   --cor-linha-forte: #bfbfbc;  /* borda de campo */
 
+  /* cores — texto sobre a cor de AÇÃO (botão principal, aba/forma marcada) e título grande sobre superfície.
+     Separados de --cor-sobre-folha (menu, sempre escuro) e --cor-folha-escura (fundo do menu/caixa) porque
+     no modo escuro a ação fica CLARA e o título fica claro, enquanto o menu continua escuro. */
+  --cor-sobre-acao: #ffffff;
+  --cor-tinta-titulo: #161616;
+
   /* tipografia */
   --fonte-texto: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
   --fonte-titulo: 'Bricolage Grotesque', 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
@@ -100,5 +106,61 @@
 @media (pointer: coarse) {
   :root {
     --altura-toque: 3rem;
+  }
+}
+
+/*
+ * MODO ESCURO (07/12/2026): escolhido pelo botão sol/lua (componentes/BotaoTema.tsx), guardado no aparelho;
+ * sem escolha, segue o sistema operacional. O atributo vem do <html data-tema> (index.html aplica antes de pintar).
+ * Só na TELA: impressão (cupom, folha do fiado, relatórios) continua sempre clara.
+ * Princípios: fundo grafite (não preto puro), superfícies um degrau mais claras; ação principal CLARA;
+ * dourado continua só para "onde estou"; estados (ok, perigo, aviso) com fundo escurecido e texto claro.
+ */
+@media screen {
+  :root[data-tema='escuro'] {
+    color-scheme: dark;
+
+    --cor-folha: #e9e9e6;
+    --cor-folha-escura: #0b0b0a;
+    --cor-folha-media: #cfcfcb;
+    --cor-folha-clara: #2a2a28;
+    --cor-sobre-acao: #141414;
+    --cor-tinta-titulo: #f3f3f1;
+
+    --cor-manga-escura: #ecc865;
+    --cor-manga-clara: #2d2615;
+    --cor-manga-borda: #5c4a1c;
+    --cor-manga-tinta: #ecd496;
+    --cor-tomate: #e5584e;
+    --cor-tomate-escura: #c9443b;
+    --cor-tomate-clara: #3a1b18;
+    --cor-tomate-borda: #6e2c26;
+    --cor-uva: #b9a0e6;
+    --cor-uva-clara: #2a2240;
+    --cor-uva-borda: #4b3c6e;
+    --cor-ok: #52c486;
+    --cor-ok-escura: #95e2b5;
+    --cor-ok-clara: #15301f;
+    --cor-ok-borda: #255a3c;
+
+    --cor-veu: rgba(0, 0, 0, 0.62);
+    --cor-barra-topo: rgba(22, 22, 21, 0.9);
+    --cor-listra: rgba(255, 255, 255, 0.025);
+    --anel-foco: 0 0 0 3px rgba(233, 233, 230, 0.28);
+    --anel-foco-erro: 0 0 0 3px rgba(229, 88, 78, 0.35);
+
+    --cor-tinta: #ececea;
+    --cor-tinta-suave: #a8a8a4;
+    --cor-tinta-fraca: #7c7c78;
+    --cor-fundo: #121211;
+    --cor-superficie: #1b1b1a;
+    --cor-superficie-2: #222221;
+    --cor-linha: #2f2f2d;
+    --cor-linha-forte: #4a4a47;
+
+    --sombra: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --sombra-botao: inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+    --sombra-rodape: 0 -4px 12px rgba(0, 0, 0, 0.4);
+    --sombra-alta: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
   }
 }

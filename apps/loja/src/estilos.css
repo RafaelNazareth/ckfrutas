@@ -168,6 +168,9 @@ button:disabled { cursor: not-allowed; }
 .topo__acoes { display: flex; align-items: center; gap: 0.5rem; }
 .topo__link { display: flex; align-items: center; gap: 0.5rem; padding: 0.625rem 0.875rem; border-radius: 999px; color: #e6e6e6; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .topo__link:hover, .topo__link[aria-current='page'] { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.topo__tema { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; flex: none; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px; background: transparent; color: #e6e6e6; cursor: pointer; }
+.topo__tema:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.topo__tema:focus-visible { outline: none; box-shadow: var(--foco); }
 .topo__carrinho { display: flex; align-items: center; gap: 1.125rem; min-height: 3rem; padding: 0.25rem 1.125rem 0.25rem 0.875rem; border: 0; border-radius: 999px; background: var(--ouro); color: var(--preto); }
 .topo__carrinho:hover { background: var(--ouro-hover); }
 .topo__sacola { position: relative; display: grid; place-items: center; }
@@ -822,3 +825,86 @@ img.foto { mix-blend-mode: multiply; }
 .checkout-sim__valor { font-size: 1.375rem; font-variant-numeric: tabular-nums; }
 .checkout-sim__acoes { display: grid; gap: 0.625rem; }
 .checkout-sim .link { justify-self: center; }
+
+/*
+ * MODO ESCURO (07/12/2026): escolhido pelo sol/lua do topo (componentes/BotaoTema.tsx), guardado no aparelho;
+ * sem escolha, segue o sistema operacional. O <html data-tema> vem do index.html (antes de pintar).
+ * Topo, faixa dourada, departamentos, garantias e rodapé já são escuros/dourados e ficam iguais.
+ * O que muda: fundo grafite, cartões um degrau mais claros, e a "ação" que no claro é PRETA (botão, item
+ * marcado, progresso) vira CLARA, para não sumir no fundo escuro. Fotos continuam sobre fundo claro.
+ */
+:root[data-tema='escuro'] {
+  color-scheme: dark;
+  --tinta: #ecebe6;
+  --tinta-2: #c9c8c2;
+  --suave: #9c9b95;
+  --fundo: #111110;
+  --superficie: #1b1b19;
+  --superficie-2: #22221f;
+  --foto-fundo: #ecece8;
+  --linha: #2e2e2b;
+  --linha-forte: #4a4a45;
+  --ouro-texto: #e2c27a;
+  --ouro-claro: #2c2516;
+  --ok: #55c487;
+  --ok-claro: #14301f;
+  --perigo: #ef6a5f;
+  --perigo-claro: #3a1a17;
+  --sombra-flutua: 0 10px 28px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
+  --sombra-janela: 0 24px 64px rgba(0, 0, 0, 0.6);
+  /* a cor de "ação" no escuro */
+  --acao: #ecebe6;
+  --acao-hover: #ffffff;
+  --sobre-acao: #141414;
+}
+[data-tema='escuro'] .botao { background: var(--acao); border-color: var(--acao); color: var(--sobre-acao); }
+[data-tema='escuro'] .botao:hover { background: var(--acao-hover); border-color: var(--acao-hover); }
+[data-tema='escuro'] .botao--secundario { background: transparent; color: var(--tinta); border-color: var(--linha-forte); }
+[data-tema='escuro'] .botao--secundario:hover { background: var(--superficie-2); border-color: var(--tinta); }
+[data-tema='escuro'] .botao--ouro { background: var(--ouro); border-color: var(--ouro); color: var(--preto); }
+[data-tema='escuro'] .botao--ouro:hover { background: var(--ouro-hover); border-color: var(--ouro-hover); }
+[data-tema='escuro'] .botao--perigo { background: #c4372c; border-color: #c4372c; color: #fff; }
+[data-tema='escuro'] .botao-icone:hover { background: var(--superficie-2); }
+[data-tema='escuro'] .aviso-flutuante p { background: var(--acao); color: var(--sobre-acao); }
+[data-tema='escuro'] .busca input { background: var(--superficie); }
+[data-tema='escuro'] .busca input::placeholder { color: var(--suave); }
+
+/* banners da capa */
+[data-tema='escuro'] .banner--ouro { background: radial-gradient(120% 140% at 85% 50%, #3a3020 0%, #2a2316 55%, #1b1810 100%); }
+[data-tema='escuro'] .banner__chamada { background: var(--ouro); color: var(--preto); }
+[data-tema='escuro'] .banner--ouro .botao--secundario { border-color: rgba(255, 255, 255, 0.3); }
+[data-tema='escuro'] .banner--ouro .botao--secundario:hover { background: rgba(255, 255, 255, 0.08); }
+[data-tema='escuro'] .banners__seta,
+[data-tema='escuro'] .detalhe__fechar { background: rgba(32, 32, 30, 0.92); color: var(--tinta); }
+[data-tema='escuro'] .banners__seta:hover { background: var(--acao); color: var(--sobre-acao); }
+[data-tema='escuro'] .banners__controles { background: rgba(32, 32, 30, 0.85); }
+[data-tema='escuro'] .banners__ponto { background: #5a5a55; }
+[data-tema='escuro'] .banners__ponto[aria-current='true'] { background: var(--acao); }
+
+/* prateleiras, cartões, listas */
+[data-tema='escuro'] .prateleira__seta:hover,
+[data-tema='escuro'] .leve__mais:hover { background: var(--acao); border-color: var(--acao); color: var(--sobre-acao); }
+[data-tema='escuro'] .leve__mais { border-color: var(--acao); color: var(--tinta); }
+[data-tema='escuro'] .denovo__fotos .denovo__mais { background: var(--superficie-2); color: var(--tinta); }
+[data-tema='escuro'] .produto__selo--peso { background: rgba(27, 27, 25, 0.94); color: var(--tinta-2); }
+[data-tema='escuro'] .qtd--escura { background: var(--acao); color: var(--sobre-acao); }
+[data-tema='escuro'] .qtd--escura button:hover { background: rgba(0, 0, 0, 0.1); }
+[data-tema='escuro'] .atalhos a[aria-current='page'] { background: var(--acao); border-color: var(--acao); color: var(--sobre-acao); }
+[data-tema='escuro'] .ferramentas__chave input { accent-color: var(--ouro); }
+[data-tema='escuro'] .foto--sem { background: linear-gradient(145deg, #2a2a27, #22221f); color: #6c6c66; }
+[data-tema='escuro'] .esqueleto { background: linear-gradient(90deg, #22221f 0%, #2c2c29 50%, #22221f 100%); background-size: 200% 100%; }
+[data-tema='escuro'] .campo input:hover,
+[data-tema='escuro'] .campo textarea:hover { border-color: #6a6a64; }
+
+/* celular: barra do carrinho e abas de baixo */
+[data-tema='escuro'] .barra-carrinho { background: var(--acao); color: var(--sobre-acao); }
+[data-tema='escuro'] .abas { background: rgba(20, 20, 19, 0.97); }
+
+/* finalizar pedido e acompanhamento */
+[data-tema='escuro'] .opcao--marcada { border-color: var(--acao); box-shadow: inset 0 0 0 1px var(--acao); }
+[data-tema='escuro'] .etapa__numero,
+[data-tema='escuro'] .opcao--marcada .opcao__icone,
+[data-tema='escuro'] .passos li::before { background: var(--ouro); color: var(--preto); }
+[data-tema='escuro'] .progresso--feito::before { background: var(--acao) !important; }
+[data-tema='escuro'] .progresso--feito .progresso__ponto { border-color: var(--acao); background: var(--acao); color: var(--sobre-acao); }
+/* o QR do Pix continua em fundo branco (leitura do app do banco) */

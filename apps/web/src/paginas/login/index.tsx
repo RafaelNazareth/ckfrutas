@@ -6,6 +6,7 @@ import { mensagemDeErro } from '../../api/cliente.ts';
 import { useSessao } from '../../sessao/sessao.tsx';
 import { destinoAposLogin, type EstadoLogin } from '../../sessao/destino.ts';
 import { LOGINS_DEMO } from '@frutas/api-navegador/logins';
+import { BotaoTema } from '../../tema/BotaoTema.tsx';
 
 const DEMO = import.meta.env.VITE_DEMO_NAVEGADOR === '1';
 
@@ -52,6 +53,7 @@ export function PaginaLogin() {
         <p className="login__rodape">Funciona no balcão mesmo sem internet.</p>
       </aside>
       <div className="login__form-area">
+      <BotaoTema className="botao-tema login__tema" />
       <div className="login__painel">
         <div className="login__marca">
           <img className="login__fruta" src={`${import.meta.env.BASE_URL}marca-ck-simples.svg`} alt="" />

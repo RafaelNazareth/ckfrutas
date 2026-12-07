@@ -10,7 +10,7 @@
 
 .abas { display: flex; gap: var(--esp-2); flex-wrap: wrap; }
 .aba { display: inline-flex; align-items: center; gap: var(--esp-2); min-height: var(--altura-toque); padding: 0 var(--esp-3); border: 1px solid var(--cor-linha-forte); border-radius: 999px; background: var(--cor-superficie); font: inherit; font-weight: 700; cursor: pointer; }
-.aba[aria-selected='true'] { background: var(--cor-folha); border-color: var(--cor-folha); color: var(--cor-sobre-folha); }
+.aba[aria-selected='true'] { background: var(--cor-folha); border-color: var(--cor-folha); color: var(--cor-sobre-acao); }
 .contagem { min-width: 1.5rem; padding: 0 0.375rem; border-radius: 999px; background: var(--cor-folha-clara); color: var(--cor-tinta); font-size: var(--texto-pp); text-align: center; }
 .aba[aria-selected='true'] .contagem { background: var(--cor-manga); color: var(--cor-tinta); }
 

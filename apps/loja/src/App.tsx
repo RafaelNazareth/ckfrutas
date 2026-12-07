@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { BotaoTema } from './componentes/BotaoTema.tsx';
 import { Busca } from './componentes/Busca.tsx';
 import { DetalheProduto } from './componentes/DetalheProduto.tsx';
 import { GavetaCarrinho } from './componentes/GavetaCarrinho.tsx';
@@ -90,6 +91,7 @@ export function App() {
           </a>
 
           <nav className="topo__acoes" aria-label="Sua conta">
+            <BotaoTema />
             {pedidos.length > 0 && (
               <a className="topo__link" href="#/pedidos" aria-current={rota.nome === 'pedidos' ? 'page' : undefined}>
                 <IconeRecibo tamanho={22} />

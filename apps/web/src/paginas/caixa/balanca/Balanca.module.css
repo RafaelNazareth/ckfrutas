@@ -112,7 +112,7 @@
 .marcar { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--esp-2); font-size: var(--texto-pp); }
 .marcar input { accent-color: var(--cor-folha); width: 1.125rem; height: 1.125rem; }
 .erro { margin: 0; color: var(--cor-tomate-escura); font-weight: 700; font-size: var(--texto-pp); }
-.ok { margin: 0; color: var(--cor-folha-escura, #2f6b2a); font-weight: 700; font-size: var(--texto-pp); }
+.ok { margin: 0; color: var(--cor-ok-escura); font-weight: 700; font-size: var(--texto-pp); }
 .atalhos8217 { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
 
 @media (max-width: 760px) {

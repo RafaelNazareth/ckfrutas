@@ -7,6 +7,7 @@ import { dataPorExtenso, iniciais } from '../formatos.ts';
 import { NOME_EMPRESA } from '../marca.ts';
 import { paginaInicial } from '../sessao/destino.ts';
 import { useNovosPedidos } from './useNovosPedidos.ts';
+import { BotaoTema } from '../tema/BotaoTema.tsx';
 
 interface ItemMenu {
   para: string;
@@ -168,6 +169,7 @@ export function Layout() {
               <Icone nome={online ? 'nuvem' : 'semNuvem'} tamanho={18} />
               {online ? 'Conectado' : 'Sem internet'}
             </span>
+            <BotaoTema className="botao-tema" />
             {pode('venda.registrar') && local.pathname !== '/caixa' && (
               <Link to="/caixa" className="botao botao--primario barra-topo__caixa">
                 <Icone nome="carrinho" tamanho={18} />

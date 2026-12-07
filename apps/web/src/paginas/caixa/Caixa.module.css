@@ -182,8 +182,8 @@
   cursor: pointer;
 }
 .busca li:hover { background: var(--cor-folha-clara); }
-.buscaMarcado, .buscaMarcado:hover { background: var(--cor-folha) !important; color: var(--cor-sobre-folha); }
-.buscaMarcado .buscaCodigo { color: var(--cor-sobre-folha); }
+.buscaMarcado, .buscaMarcado:hover { background: var(--cor-folha) !important; color: var(--cor-sobre-acao); }
+.buscaMarcado .buscaCodigo { color: var(--cor-sobre-acao); }
 .buscaCodigo { font-weight: 700; color: var(--cor-tinta-suave); font-variant-numeric: tabular-nums; }
 .seloBusca { margin-left: var(--esp-2); vertical-align: middle; }
 
@@ -207,7 +207,7 @@
 }
 .aba:hover { border-color: var(--cor-folha); }
 .aba:focus-visible { outline: 3px solid var(--cor-manga); outline-offset: 2px; }
-.abaAtiva, .abaAtiva:hover { background: var(--cor-folha-escura); border-color: var(--cor-folha-escura); color: var(--cor-sobre-folha); }
+.abaAtiva, .abaAtiva:hover { background: var(--cor-folha); border-color: var(--cor-folha); color: var(--cor-sobre-acao); }
 .abaContagem { font-size: 0.75rem; color: var(--cor-tinta-fraca); font-variant-numeric: tabular-nums; }
 .abaAtiva .abaContagem { color: var(--cor-sobre-folha-suave); }
 
@@ -321,7 +321,7 @@
 .visorNome { font-family: var(--fonte-titulo); font-size: var(--texto-g); font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; color: var(--cor-tinta); }
 .visorLinha { display: flex; align-items: baseline; justify-content: space-between; gap: var(--esp-3); flex-wrap: wrap; }
 .visorConta { color: var(--cor-tinta-suave); font-size: var(--texto-m); }
-.visorValor { font-family: var(--fonte-titulo); font-size: var(--texto-xg); font-weight: 700; letter-spacing: -0.02em; line-height: 1; color: var(--cor-folha-escura); margin-left: auto; }
+.visorValor { font-family: var(--fonte-titulo); font-size: var(--texto-xg); font-weight: 700; letter-spacing: -0.02em; line-height: 1; color: var(--cor-tinta-titulo); margin-left: auto; }
 .visorTroco { color: var(--cor-manga-escura); }
 
 /* ---------- itens (lista compacta) ---------- */
@@ -528,7 +528,7 @@
 .forma:hover:not(:disabled), .conta:hover:not(:disabled) { border-color: var(--cor-folha); }
 .forma:disabled { cursor: not-allowed; background: var(--cor-superficie-2); color: var(--cor-tinta-fraca); box-shadow: none; }
 .forma:focus-visible, .conta:focus-visible, .nota:focus-visible { outline: 3px solid var(--cor-manga); outline-offset: 2px; }
-.formaAtiva, .formaAtiva:hover:not(:disabled) { border-color: var(--cor-folha); background: var(--cor-folha); color: var(--cor-sobre-folha); }
+.formaAtiva, .formaAtiva:hover:not(:disabled) { border-color: var(--cor-folha); background: var(--cor-folha); color: var(--cor-sobre-acao); }
 .formaAtiva .tecla { background: var(--cor-folha-escura); border-color: var(--cor-folha-escura); color: var(--cor-sobre-folha); }
 
 .contas { border: 0; margin: 0; padding: 0; display: grid; gap: var(--esp-1); }
@@ -674,14 +674,14 @@
 .janelaFiadoOpcao { display: flex; align-items: center; gap: var(--esp-2); min-height: var(--altura-toque); padding: var(--esp-1) var(--esp-2); border-radius: var(--raio-m); cursor: pointer; }
 .janelaFiadoOpcao:hover { background: var(--cor-superficie-2); }
 .janelaFiadoMarcada { background: var(--cor-folha-clara); box-shadow: inset 3px 0 0 var(--cor-folha); }
-.janelaFiadoAvatar { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: var(--cor-folha-clara); color: var(--cor-folha-escura); font-weight: 700; font-size: var(--texto-pp); }
+.janelaFiadoAvatar { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: var(--cor-folha-clara); color: var(--cor-tinta-titulo); font-weight: 700; font-size: var(--texto-pp); }
 .janelaFiadoNome { flex: 1; font-weight: 700; }
 
 /* ---------- F3 consultar preço ---------- */
 .consulta { display: grid; gap: var(--esp-3); min-width: min(32rem, 80vw); }
 .consultaAchado { display: grid; justify-items: center; gap: var(--esp-1); padding: var(--esp-4); border: 1px solid var(--cor-linha); border-radius: var(--raio-g); background: var(--cor-superficie-2); text-align: center; }
 .consultaNome { font-family: var(--fonte-titulo); font-weight: 800; font-size: var(--texto-g); }
-.consultaPreco { font-family: var(--fonte-titulo); font-size: 3rem; line-height: 1.1; color: var(--cor-folha-escura); }
+.consultaPreco { font-family: var(--fonte-titulo); font-size: 3rem; line-height: 1.1; color: var(--cor-tinta-titulo); }
 .consultaOutros { list-style: none; margin: var(--esp-2) 0 0; padding: 0; display: grid; }
 .consultaOutros li { display: flex; align-items: center; gap: var(--esp-3); padding: var(--esp-2) 0; border-bottom: 1px solid var(--cor-linha); }
 .consultaOutros li > span:nth-child(2) { flex: 1; min-width: 0; }
@@ -744,7 +744,7 @@
 }
 .chipEstavel { background: var(--cor-ok-clara); border-color: var(--cor-ok-borda); color: var(--cor-ok-escura); }
 .chipBalanca .tecla { height: 1.25rem; font-size: 0.6875rem; }
-.visorPeso { font-family: var(--fonte-titulo); font-size: var(--texto-xg); font-weight: 700; letter-spacing: -0.02em; line-height: 1; color: var(--cor-folha-escura); }
+.visorPeso { font-family: var(--fonte-titulo); font-size: var(--texto-xg); font-weight: 700; letter-spacing: -0.02em; line-height: 1; color: var(--cor-tinta-titulo); }
 .visorPesoMexendo { color: var(--cor-tinta-fraca); }
 .detalheBalanca { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--esp-2); }
 @media (max-width: 760px) {
@@ -794,7 +794,7 @@
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1;
-  color: var(--cor-folha-escura);
+  color: var(--cor-tinta-titulo);
 }
 
 /* Cupom: cabeçalho, colunas e totais, com o picote tracejado da bobina. */

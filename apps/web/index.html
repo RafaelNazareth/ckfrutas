@@ -13,6 +13,14 @@
       rel="stylesheet"
     />
     <title>CK Frutas</title>
+    <!-- Modo claro/escuro antes de pintar (escolha guardada no aparelho; sem escolha, segue o sistema). Ver src/tema. -->
+    <script>
+      try {
+        var t = localStorage.getItem('ckfrutas.tema');
+        if (t !== 'claro' && t !== 'escuro') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro';
+        document.documentElement.dataset.tema = t;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="raiz"></div>

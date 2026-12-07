@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router';
 import { ProvedorAvisos } from './componentes/Aviso.tsx';
 import { AvisoAtualizacao } from './componentes/AvisoAtualizacao.tsx';
 import { iniciarPwa } from './componentes/pwa.ts';
+import { acompanharTema } from './tema/tema.ts';
 import { ProvedorSessao } from './sessao/sessao.tsx';
 import { Rotas } from './rotas.tsx';
 import './estilos/tokens.css';
@@ -13,6 +14,7 @@ import './estilos/layout.css';
 
 // Service worker: o app abre sem internet (só no build). Nova versão espera a fila do caixa esvaziar.
 iniciarPwa();
+acompanharTema();
 
 /** BASE_URL sem a barra final ('' fora da demo; '/repositorio/sistema' no GitHub Pages). */
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '');

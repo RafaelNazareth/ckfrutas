@@ -73,6 +73,15 @@
 .barra-topo__data { display: flex; align-items: center; gap: var(--esp-2); color: var(--cor-tinta-suave); font-weight: 700; font-size: var(--texto-pp); }
 .barra-topo__data svg { color: var(--cor-folha); }
 .barra-topo__direita { margin-left: auto; display: flex; align-items: center; gap: var(--esp-3); }
+.botao-tema {
+  display: inline-grid; place-items: center; width: 2.375rem; height: 2.375rem; flex: none;
+  border: 1px solid var(--cor-linha); border-radius: 999px; background: var(--cor-superficie);
+  color: var(--cor-tinta-suave); cursor: pointer;
+}
+.botao-tema:hover { color: var(--cor-tinta); border-color: var(--cor-linha-forte); }
+.botao-tema:focus-visible { outline: none; box-shadow: var(--anel-foco); }
+.login__form-area { position: relative; }
+.login__tema { position: absolute; top: var(--esp-4); right: var(--esp-4); }
 .barra-topo__caixa { min-height: 2.375rem; font-size: var(--texto-pp); padding: 0 0.875rem; }
 
 .conexao { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.25rem 0.625rem; border-radius: 999px; background: var(--cor-ok-clara); color: var(--cor-ok-escura); font-size: 0.8125rem; font-weight: 700; }
@@ -92,6 +101,7 @@
   .barra-topo__data { display: none; }
   .conexao { background: var(--cor-realce-claro-forte); color: var(--cor-sobre-folha); }
   .conexao--fora { background: var(--cor-tomate); color: var(--cor-sobre-folha); }
+  .botao-tema { background: transparent; border-color: var(--cor-realce-claro-forte); color: var(--cor-sobre-folha); }
 
   .menu {
     position: fixed;
@@ -156,7 +166,7 @@
   .login { grid-template-columns: 1fr; background: var(--cor-fundo); }
   .login__lado { display: none; }
   .login__marca { display: flex; }
-  .login__marca span { font-family: var(--fonte-titulo); font-weight: 800; font-size: var(--texto-g); color: var(--cor-folha-escura); }
+  .login__marca span { font-family: var(--fonte-titulo); font-weight: 800; font-size: var(--texto-g); color: var(--cor-tinta-titulo); }
   .login__painel { background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-g); padding: var(--esp-5) var(--esp-4); box-shadow: var(--sombra); }
 }
 

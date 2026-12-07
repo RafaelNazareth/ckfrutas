@@ -21,8 +21,8 @@
 .botao--grande { min-height: calc(var(--altura-toque) + 0.5rem); font-size: var(--texto-m); padding: 0 var(--esp-4); }
 .botao--cheio { width: 100%; }
 
-.botao--primario { background: var(--cor-folha); color: var(--cor-sobre-folha); box-shadow: var(--sombra-botao); }
-.botao--primario:hover:not(:disabled) { background: var(--cor-folha-media); color: var(--cor-sobre-folha); }
+.botao--primario { background: var(--cor-folha); color: var(--cor-sobre-acao); box-shadow: var(--sombra-botao); }
+.botao--primario:hover:not(:disabled) { background: var(--cor-folha-media); color: var(--cor-sobre-acao); }
 
 .botao--secundario { background: var(--cor-superficie); color: var(--cor-tinta); border-color: var(--cor-linha-forte); box-shadow: var(--sombra); }
 .botao--secundario svg { color: var(--cor-folha); }
