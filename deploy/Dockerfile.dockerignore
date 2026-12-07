@@ -1,0 +1,19 @@
+# Usado pelo BuildKit no lugar do .dockerignore da raiz (mesmo nome do Dockerfile + ".dockerignore").
+# Nada de segredo, banco de desenvolvimento ou node_modules do Windows dentro da imagem.
+**/node_modules
+**/dist
+**/.vite
+**/coverage
+**/dados-dev
+**/dados-qa-*
+**/*.log
+**/.env
+**/.env.*
+.git
+.github
+.claude
+.playwright-mcp
+docs
+img
+prototipos
+deploy/backups

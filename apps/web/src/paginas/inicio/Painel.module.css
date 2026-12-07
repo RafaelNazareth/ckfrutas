@@ -1,0 +1,84 @@
+.painel { display: grid; gap: var(--esp-4); }
+
+.topo { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--esp-3); }
+.saudacao { font-size: var(--texto-gg); }
+
+/* Faixa única de números do dia, dividida em células (não cartões soltos). */
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-g);
+  box-shadow: var(--sombra);
+  overflow: hidden;
+}
+.indicador {
+  display: grid;
+  gap: var(--esp-1);
+  padding: var(--esp-4);
+  color: var(--cor-tinta);
+  text-decoration: none;
+  border-right: 1px solid var(--cor-linha);
+  border-top: 3px solid transparent;
+  transition: background-color 0.12s;
+}
+.indicador:last-child { border-right: 0; }
+.indicador:hover { background: var(--cor-superficie-2); color: var(--cor-tinta); border-top-color: var(--cor-folha); }
+.indicador:focus-visible { outline-offset: -3px; }
+.indicadorRotulo { display: flex; align-items: center; gap: var(--esp-2); color: var(--cor-tinta-suave); font-size: var(--texto-pp); font-weight: 700; }
+.indicadorRotulo svg { color: var(--cor-folha); }
+.indicadorValor { font-family: var(--fonte-titulo); font-size: var(--texto-xg); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+.indicadorDetalhe { color: var(--cor-tinta-suave); font-size: var(--texto-pp); }
+.tomDivida .indicadorValor { color: var(--cor-tomate); }
+.tomDivida .indicadorRotulo svg { color: var(--cor-tomate); }
+.tomAlerta .indicadorValor { color: var(--cor-manga-escura); }
+.tomAlerta .indicadorRotulo svg { color: var(--cor-manga-escura); }
+
+.grade { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: var(--esp-4); align-items: start; }
+.principal { min-width: 0; }
+.lateral { display: grid; gap: var(--esp-4); min-width: 0; }
+
+.cliente { display: inline-flex; align-items: center; gap: 0.75rem; color: var(--cor-tinta); font-weight: 700; text-decoration: none; }
+.cliente:hover { color: var(--cor-folha); text-decoration: underline; }
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--cor-folha-clara);
+  color: var(--cor-folha);
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: var(--texto-pp);
+}
+
+.formas { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-3); }
+.forma { display: grid; grid-template-columns: 1fr auto; row-gap: 0.375rem; }
+.formaRotulo { font-weight: 700; }
+.formaValor { font-weight: 700; }
+.barra { grid-column: 1 / -1; display: block; height: 0.5rem; border-radius: 999px; background: var(--cor-fundo); overflow: hidden; }
+.barraCheia { display: block; height: 100%; border-radius: inherit; background: var(--cor-folha); }
+
+.alertas { list-style: none; margin: 0; padding: 0; }
+.alertas li + li { border-top: 1px solid var(--cor-linha); }
+.alerta { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); padding: 0.5rem var(--esp-4); color: var(--cor-tinta); text-decoration: none; }
+.alertaProduto { display: inline-flex; align-items: center; gap: var(--esp-3); min-width: 0; }
+.alerta:hover { background: var(--cor-superficie-2); color: var(--cor-tinta); }
+
+.erroPainel { padding: var(--esp-3) var(--esp-4); }
+
+@media (max-width: 1100px) {
+  .grade { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .indicador { border-right: 0; border-bottom: 1px solid var(--cor-linha); }
+  .indicador:last-child { border-bottom: 0; }
+  .indicadorValor { font-size: var(--texto-gg); }
+  /* .botoes é classe global: sem :global o CSS module renomeia e a regra não pega. */
+  .topo { align-items: stretch; }
+  .topo :global(.botoes) { width: 100%; }
+  .topo :global(.botoes) > * { flex: 1 1 14rem; }
+}

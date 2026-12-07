@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>CK Frutas — demonstração do sistema</title>
+    <link rel="icon" type="image/svg+xml" href="./sistema/icone.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet" />
+    <style>
+      :root { --tinta: #1c1c1c; --suave: #5c5c5c; --linha: #e3e3e1; --fundo: #f4f4f3; --dourado: #d9ab3a; --preto: #0a0a0a; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 16px/1.5 Archivo, system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--tinta); background: var(--fundo); }
+      header { background: var(--preto); color: #fff; padding: 2.5rem 1.25rem 4.5rem; }
+      .faixa { max-width: 60rem; margin: 0 auto; }
+      header img { width: min(13rem, 60vw); height: auto; display: block; }
+      header h1 { font-size: clamp(1.75rem, 4.5vw, 2.75rem); line-height: 1.1; letter-spacing: -0.02em; font-stretch: 90%; margin: 1.75rem 0 0.75rem; max-width: 34rem; }
+      header p { color: #c9c9c9; margin: 0; max-width: 38rem; }
+      main { max-width: 60rem; margin: -2.75rem auto 0; padding: 0 1.25rem 3rem; }
+      .cartoes { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+      .cartao { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--linha); border-radius: 0.9rem; padding: 1.5rem; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06); }
+      .cartao small { font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--suave); font-size: 0.75rem; }
+      .cartao h2 { margin: 0.35rem 0 0.5rem; font-size: 1.5rem; letter-spacing: -0.01em; }
+      .cartao p { margin: 0 0 1.25rem; color: var(--suave); }
+      .botao { margin-top: auto; display: inline-block; text-align: center; padding: 0.8rem 1.1rem; border-radius: 0.6rem; background: var(--tinta); color: #fff; font-weight: 700; text-decoration: none; }
+      .botao:hover { background: #3a3a3a; }
+      .botao:focus-visible { outline: 3px solid var(--dourado); outline-offset: 2px; }
+      table { width: 100%; border-collapse: collapse; margin: 0 0 1.25rem; font-size: 0.9rem; }
+      td { padding: 0.4rem 0; border-top: 1px solid var(--linha); vertical-align: top; }
+      td:first-child { font-weight: 700; white-space: nowrap; padding-right: 0.75rem; }
+      td span { color: var(--suave); }
+      code { font: 600 0.9em ui-monospace, SFMono-Regular, Consolas, monospace; background: #f1efe9; padding: 0.05rem 0.3rem; border-radius: 0.25rem; }
+      section.roteiro { margin-top: 2.25rem; }
+      section.roteiro h2 { font-size: 1.25rem; margin: 0 0 0.75rem; }
+      ol { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.5rem; }
+      ol li::marker { font-weight: 800; color: #7a5600; }
+      .nota { margin-top: 2rem; padding: 1rem 1.1rem; border-left: 4px solid var(--dourado); background: #faf3e0; border-radius: 0.4rem; color: #5c4300; font-size: 0.95rem; }
+      .nota p { margin: 0.25rem 0; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="faixa">
+        <img src="./sistema/logo-ck-frutas.svg" alt="CK Frutas" width="208" height="92" />
+        <h1>Demonstração do sistema da loja</h1>
+        <p>Caixa, fiado do atacado, estoque, relatórios e o site de compras, tudo ligado. Os dados são de exemplo e ficam guardados só neste aparelho.</p>
+      </div>
+    </header>
+    <main>
+      <div class="cartoes">
+        <article class="cartao">
+          <small>Para o cliente</small>
+          <h2>Site da loja</h2>
+          <p>A vitrine que o cliente vê no celular: produtos com foto, carrinho, retirada ou entrega e pagamento por Pix ou cartão. Nada é cobrado.</p>
+          <a class="botao" href="./loja/">Abrir o site</a>
+        </article>
+        <article class="cartao">
+          <small>Para a loja</small>
+          <h2>Sistema da loja</h2>
+          <p>Caixa do balcão, fiado semanal do atacado, estoque e compras, pedidos do site e relatórios.</p>
+          <table aria-label="Logins da demonstração">
+            <tr><td>ketlyn</td><td>Dona <span>· tudo, inclusive preços</span></td></tr>
+            <tr><td>bruna</td><td>Caixa <span>· vende e lança fiado</span></td></tr>
+            <tr><td>joana</td><td>Contabilidade <span>· só consulta</span></td></tr>
+          </table>
+          <p style="margin-top:-0.5rem">Senha de todos: <code>demo-1234</code>. Na tela de entrada também dá para entrar com um toque.</p>
+          <a class="botao" href="./sistema/">Abrir o sistema</a>
+        </article>
+      </div>
+
+      <section class="roteiro" aria-labelledby="roteiro">
+        <h2 id="roteiro">Roteiro sugerido</h2>
+        <ol>
+          <li><strong>No site</strong>, coloque frutas no carrinho, finalize com Pix e aperte <em>Simular pagamento aprovado</em>.</li>
+          <li><strong>No sistema</strong>, entre como <code>ketlyn</code> e abra <em>Pedidos do site</em>: o pedido chegou e o estoque já baixou.</li>
+          <li>Mude o andamento do pedido (separando, saiu para entrega). A página do pedido no site acompanha sozinha.</li>
+          <li>Abra o <em>Caixa</em>, venda pelo código do livrinho ou pelas teclas com foto e feche a venda.</li>
+          <li>Em <em>Fiado</em>, lance uma entrega para um cliente do atacado e receba um pagamento. Veja o extrato da semana.</li>
+          <li>Em <em>Produtos</em>, troque um preço ou marque como esgotado: o site mostra a mudança.</li>
+          <li>Termine em <em>Relatórios</em>, com as vendas dos últimos 45 dias.</li>
+        </ol>
+      </section>
+
+      <div class="nota">
+        <p><strong>Primeira abertura:</strong> leva alguns segundos para montar a loja de exemplo no aparelho. Depois abre na hora.</p>
+        <p>Para apagar o que foi feito e voltar ao começo, use a aba <strong>Demonstração</strong> na borda direita da tela → <em>Recomeçar demonstração</em>.</p>
+      </div>
+    </main>
+  </body>
+</html>

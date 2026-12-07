@@ -1,0 +1,22 @@
+{
+  "name": "@frutas/api-navegador",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Demonstração (GitHub Pages): a API de verdade (apps/api) rodando DENTRO do navegador, com PGlite guardado no aparelho. Usado pelo caixa/retaguarda e pelo site quando DEMO_NAVEGADOR=1.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./vite": "./src/vite.ts",
+    "./logins": "./src/logins.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.5.15",
+    "@frutas/dominio": "*",
+    "@noble/hashes": "^2.0.1",
+    "buffer": "^6.0.3"
+  }
+}

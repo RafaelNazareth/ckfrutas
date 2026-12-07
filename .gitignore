@@ -1,0 +1,23 @@
+node_modules/
+dist/
+dist-pages/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.vite/
+dados-dev/
+dados-qa-*/
+dados-demo*/
+playwright-report/
+test-results/
+
+# Repositório PÚBLICO (github.com/RafaelNazareth/ckfrutas, decisão do Rafael em 07/12/2026):
+# a análise tem dados da cliente (valor, riscos, transcrições, bancos) e fica SÓ no computador.
+docs/analise/
+docs/IDEIAS_FUTURAS.md
+.playwright-mcp/
+.claude/scheduled_tasks.lock
+# Fotos que a cliente mandou pelo WhatsApp (balança com selo do INMETRO, equipamentos da loja): não publicar.
+img/WhatsApp Image*

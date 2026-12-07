@@ -1,0 +1,14 @@
+{
+  "name": "@frutas/dominio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Regras de negócio puras (sem banco, sem rede): dinheiro, unidades, códigos, fiado, entrega, estoque, permissões",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

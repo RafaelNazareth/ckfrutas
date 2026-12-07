@@ -1,0 +1,16 @@
+/* Aviso discreto de nova versão: canto inferior esquerdo, por cima de tudo (retaguarda e caixa em tela cheia). */
+.caixa {
+  position: fixed;
+  z-index: 60;
+  left: var(--esp-3);
+  bottom: var(--esp-3);
+  width: min(26rem, calc(100vw - 2 * var(--esp-3)));
+  box-shadow: var(--sombra-alta);
+  border-radius: var(--raio-m);
+}
+.caixa > * { margin: 0; }
+.bloqueio { margin-top: var(--esp-1); font-weight: 700; }
+
+@media print {
+  .caixa { display: none; }
+}

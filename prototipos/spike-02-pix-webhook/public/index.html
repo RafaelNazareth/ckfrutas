@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout Pix (spike)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 520px; margin: 0 auto; padding: 1rem; background: #f4f6f8; }
+    .card { background: #fff; border: 1px solid #d0d7de; border-radius: 8px; padding: 1rem; margin: .75rem 0; }
+    input, button { font: inherit; padding: .4rem .6rem; } button { cursor: pointer; }
+    textarea { width: 100%; font-family: monospace; font-size: .8rem; }
+    pre { background: #f6f8fa; padding: .5rem; font-size: .75rem; overflow: auto; }
+  </style>
+</head>
+<body>
+  <h1>Checkout Pix — protótipo descartável</h1>
+  <div class="card" id="catalogo">Carregando…</div>
+  <div class="card">
+    <button id="comprar" type="button">Gerar Pix</button>
+    <p id="msg"></p>
+    <div id="pix" hidden>
+      <p>Pedido <strong id="ped"></strong> — status: <strong id="status"></strong></p>
+      <label>Pix copia-e-cola <textarea id="qr" rows="3" readonly></textarea></label>
+      <p><button id="aprovar" type="button">Simular pagamento aprovado (gateway simulado)</button></p>
+    </div>
+  </div>
+  <pre id="estado"></pre>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    const dinheiro = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    let pedido = null;
+
+    async function carregar() {
+      const produtos = await (await fetch('/api/catalogo')).json();
+      $('catalogo').innerHTML = produtos.map((p) => `<p><label>${p.nome} — ${dinheiro(p.preco_centavos)}/${p.unidade}
+        (disponível: ${p.disponivel_mil / 1000}) <input type="number" min="0" step="${p.unidade === 'kg' ? '0.5' : '1'}" value="0" data-id="${p.id}" style="width:5rem"></label></p>`).join('');
+      $('estado').textContent = JSON.stringify(await (await fetch('/api/_sim/estado')).json(), null, 2);
+    }
+
+    $('comprar').addEventListener('click', async () => {
+      const itens = [...document.querySelectorAll('[data-id]')].map((i) => ({ produto_id: i.dataset.id, quantidade_mil: Math.round(Number(i.value) * 1000) }))
+        .filter((i) => i.quantidade_mil > 0);
+      const r = await fetch('/api/pedidos', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ itens }) });
+      const corpo = await r.json();
+      if (!r.ok) { $('msg').textContent = `Erro: ${corpo.erro}`; return; }
+      pedido = corpo;
+      $('msg').textContent = `Total ${dinheiro(pedido.total_centavos)} — estoque reservado até ${new Date(pedido.reserva_expira_em).toLocaleTimeString('pt-BR')}`;
+      $('pix').hidden = false; $('ped').textContent = pedido.id; $('qr').value = pedido.pagamento.qr_code ?? '';
+      acompanhar();
+    });
+
+    $('aprovar').addEventListener('click', () => pedido && fetch(`/api/_sim/aprovar/${pedido.pagamento.gateway_id}`, { method: 'POST' }));
+
+    async function acompanhar() {
+      // Polling simples para o spike; no sistema real pode ser SSE/WebSocket.
+      const p = await (await fetch(`/api/pedidos/${pedido.id}`)).json();
+      $('status').textContent = p.status;
+      await carregar();
+      if (p.status === 'AGUARDANDO_PAGAMENTO') setTimeout(acompanhar, 2000);
+    }
+    carregar();
+  </script>
+</body>
+</html>

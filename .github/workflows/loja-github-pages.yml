@@ -1,0 +1,55 @@
+# Publica a DEMONSTRAÇÃO completa no GitHub Pages (doc 29): página inicial + site da loja + sistema (caixa e retaguarda),
+# com a API de verdade rodando dentro do navegador (packages/api-navegador). Nada de servidor, nada cobrado.
+#
+# Uma vez só: no GitHub, Settings → Pages → Build and deployment → Source: "GitHub Actions".
+# Endereço: https://<usuario>.github.io/<repositorio>/   (site em …/loja/, sistema em …/sistema/)
+#
+# Roda a cada push na main e TODO DIA de madrugada: os dados de exemplo são gerados no build, então as vendas
+# "de hoje" do painel e dos relatórios ficam com a data do dia da publicação.
+# (Antes de 07/12/2026 este arquivo publicava só o site, com catálogo de exemplo; ver doc 21 §21.6.)
+name: Demonstração (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 9 * * *' # 06:00 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test -w @frutas/api-navegador -w @frutas/loja
+      # Repositório <usuario>.github.io fica na raiz; os outros, em /<repositorio>/.
+      - name: Montar a demonstração
+        env:
+          REPO: ${{ github.event.repository.name }}
+        run: |
+          if [[ "$REPO" == *.github.io ]]; then BASE="/"; else BASE="/$REPO/"; fi
+          node deploy/github-pages/montar.mjs "$BASE"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-pages
+      - id: deploy
+        uses: actions/deploy-pages@v4

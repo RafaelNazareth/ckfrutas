@@ -1,0 +1,28 @@
+{
+  "name": "@frutas/loja",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Loja virtual (site de compras) da CK Frutas. Hoje: demonstração estática (GitHub Pages) com catálogo de exemplo; depois consome a API (GET /api/loja/catalogo).",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "exportar-catalogo": "node scripts/exportar-catalogo.mjs"
+  },
+  "dependencies": {
+    "@frutas/api-navegador": "*",
+    "@frutas/dominio": "*",
+    "qrcode-generator": "^2.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.2.1",
+    "vite": "^8.3.6"
+  }
+}

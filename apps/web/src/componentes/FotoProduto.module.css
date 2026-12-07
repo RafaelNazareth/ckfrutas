@@ -1,0 +1,68 @@
+/* Foto do produto: quadrada, cantos arredondados, sem emoji. Só variáveis de estilos/tokens.css. */
+.foto {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--raio-m);
+  background: var(--cor-superficie-2);
+  /* fio interno: separa foto clara (fundo branco) do cartão branco */
+  box-shadow: inset 0 0 0 1px var(--cor-linha);
+  container-type: inline-size;
+  vertical-align: middle;
+}
+.foto_p { width: 2.5rem; border-radius: var(--raio-p); }
+.foto_m { width: 4rem; }
+.foto_g { width: 100%; border-radius: var(--raio-g); }
+
+.imagem {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: opacity 0.18s ease-out;
+}
+.foto[data-estado='carregando'] .imagem { opacity: 0; }
+/* Enquanto carrega: brilho suave no fundo (só onde a foto vai aparecer). */
+.foto[data-estado='carregando'] {
+  background: linear-gradient(100deg, var(--cor-superficie-2) 30%, var(--cor-folha-clara) 50%, var(--cor-superficie-2) 70%);
+  background-size: 300% 100%;
+  animation: foto-brilho 1.2s linear infinite;
+}
+.foto[data-estado='pronta'] { box-shadow: none; }
+.foto[data-estado='pronta']::after {
+  /* o fio fica por cima da foto para não "vazar" o branco da fruta no cartão */
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--cor-linha);
+  pointer-events: none;
+}
+
+.foto[data-estado='vazia'] { background: var(--cor-folha-clara); }
+.iniciais {
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  /* proporcional ao quadro (container query): fica certo em qualquer tamanho */
+  font-size: clamp(0.8125rem, 30cqi, 2.25rem);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--cor-tinta-suave);
+  user-select: none;
+}
+
+@keyframes foto-brilho {
+  from { background-position: 100% 0; }
+  to { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .foto[data-estado='carregando'] { animation: none; }
+  .imagem { transition: none; }
+}
+@media print {
+  .foto { box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .foto[data-estado='pronta']::after { box-shadow: inset 0 0 0 0.2mm var(--cor-linha-forte); }
+}

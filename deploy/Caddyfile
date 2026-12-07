@@ -1,0 +1,127 @@
+# Caddy: HTTPS automático (Let's Encrypt), sites estáticos e proxy /api → API.
+#
+# Dois endereços (variáveis no .env):
+#   DOMINIO_SISTEMA  ex.: sistema.ckfrutas.com.br  → retaguarda + caixa (PWA) em /srv/sistema
+#   DOMINIO_LOJA     ex.: ckfrutas.com.br          → loja online em /srv/loja (www. redireciona para cá)
+# Nos dois, /api/* vai para a API. Assim o caixa e a loja falam com a API no MESMO domínio (sem CORS).
+#
+# Teste local sem HTTPS (ver docs/DEPLOY.md §Validar): DOMINIO_SISTEMA=http://localhost:8461 etc.
+{
+	email {$ACME_EMAIL}
+	# Logs de acesso em JSON na saída padrão (docker compose logs web).
+	servers {
+		# Ninguém precisa de cabeçalhos gigantes; corta abuso cedo.
+		max_header_size 16KB
+	}
+}
+
+# ---------------- trechos reutilizados ----------------
+
+(seguranca_comum) {
+	header {
+		# 1 ano de HTTPS obrigatório. Sem includeSubDomains/preload de propósito: o domínio é da cliente e
+		# pode ter outros subdomínios (e-mail, painel do registro) que não controlamos.
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		Cross-Origin-Opener-Policy "same-origin"
+		-Server
+		-X-Powered-By
+	}
+}
+
+(api) {
+	# A API valida tamanho por rota (foto até 2 MB); aqui só um teto geral.
+	handle /api/* {
+		request_body {
+			max_size 5MB
+		}
+		# Enquanto o gateway for o SIMULADO, ninguém de fora pode "pagar" um pedido pelo botão de demonstração.
+		# Para liberar numa apresentação: SIMULAR_PAGAMENTO=liberado no .env e reiniciar o serviço web.
+		@simular {
+			path_regexp ^/api/loja/pedidos/[^/]+/simular-pagamento$
+			expression `{env.SIMULAR_PAGAMENTO} != "liberado"`
+		}
+		respond @simular "pagamento simulado desligado neste servidor" 403
+
+		reverse_proxy {$API_UPSTREAM:api:3333} {
+			# Uma API só: sem health check ativo (ele marcaria a API como fora do ar por até 30 s depois de reiniciar).
+			# Webhook e pedidos não devem ficar pendurados se a API reiniciar.
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 60s
+			}
+		}
+	}
+}
+
+(estaticos) {
+	# ATENÇÃO: os matchers olham o caminho PEDIDO (antes do try_files). Por isso o padrão é "no-cache":
+	# /caixa, /fiado… são o index.html e não podem ficar guardados.
+	# Arquivos com hash no nome (o build gera um nome novo a cada versão): guardar por 1 ano.
+	@comHash path /assets/* /workbox-*.js
+	header @comHash Cache-Control "public, max-age=31536000, immutable"
+
+	# Ícones, logos, fotos de demonstração: 1 dia.
+	@imagens {
+		path *.png *.svg *.jpg *.jpeg *.webp *.ico *.woff2
+		not path /assets/*
+	}
+	header @imagens Cache-Control "public, max-age=86400"
+
+	# Todo o resto (index.html, sw.js, manifest, rotas do SPA, JSON de demonstração): sempre reconferir.
+	# É pelo sw.js/index.html que o navegador descobre a versão nova do caixa.
+	@resto not path /assets/* /workbox-*.js *.png *.svg *.jpg *.jpeg *.webp *.ico *.woff2
+	header @resto Cache-Control "no-cache"
+
+	encode zstd gzip
+	# SPA: rota desconhecida (/caixa, /fiado…) devolve o index.html.
+	try_files {path} /index.html
+	file_server
+}
+
+# ---------------- sistema (retaguarda + caixa) ----------------
+
+{$DOMINIO_SISTEMA} {
+	import seguranca_comum
+	header {
+		# Só o próprio site + fontes do Google. Sem script inline (o build do Vite não usa).
+		# style 'unsafe-inline': o React aplica style={...}; não abre brecha para script.
+		# connect-src inclui as fontes porque o service worker as busca com fetch (cache offline).
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		# A câmera é usada para fotografar produto (campo de foto). O resto fica desligado.
+		Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), serial=()"
+		# A retaguarda não deve aparecer no Google.
+		X-Robots-Tag "noindex, nofollow"
+	}
+	import api
+	handle {
+		root * {$RAIZ_SISTEMA:/srv/sistema}
+		import estaticos
+	}
+	log
+}
+
+# ---------------- loja online ----------------
+
+{$DOMINIO_LOJA} {
+	import seguranca_comum
+	header {
+		# Quando o gateway real usar script/iframe próprio (ex.: checkout embutido), acrescente o domínio dele aqui
+		# (script-src, frame-src, connect-src). Checkout por redirecionamento (link do gateway) não precisa.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(self), usb=(), serial=()"
+	}
+	import api
+	handle {
+		root * {$RAIZ_LOJA:/srv/loja}
+		import estaticos
+	}
+	log
+}
+
+# www → loja. Tire o comentário DEPOIS de criar o registro DNS do www (sem DNS, o certificado falha).
+# www.{$DOMINIO_LOJA} {
+# 	redir https://{$DOMINIO_LOJA}{uri} permanent
+# }

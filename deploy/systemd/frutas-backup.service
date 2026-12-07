@@ -1,0 +1,18 @@
+# Backup diário do banco. Instalação (no servidor, como root):
+#   cp /opt/frutas/deploy/systemd/frutas-backup.* /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now frutas-backup.timer
+#   systemctl start frutas-backup.service   # testar agora
+#   journalctl -u frutas-backup.service     # ver o resultado
+[Unit]
+Description=Backup do banco do Sistema Frutas
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+Environment=PASTA_BACKUP=/var/backups/frutas
+# Cópia para fora do servidor (depois de configurar o rclone): descomente.
+# Environment=RCLONE_DESTINO=b2:frutas-backup
+ExecStart=/usr/bin/bash /opt/frutas/deploy/backup.sh
+Nice=10
+IOSchedulingClass=idle

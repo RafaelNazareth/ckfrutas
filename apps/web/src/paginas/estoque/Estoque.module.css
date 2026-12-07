@@ -1,0 +1,158 @@
+/* Estoque: só variáveis de estilos/tokens.css */
+
+/* Faixa de indicadores (mesmo desenho do painel inicial). */
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  margin-bottom: var(--esp-4);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-g);
+  box-shadow: var(--sombra);
+  overflow: hidden;
+}
+.indicador { display: grid; gap: var(--esp-1); padding: var(--esp-4); border-right: 1px solid var(--cor-linha); }
+.indicador:last-child { border-right: 0; }
+.indicadorRotulo { display: flex; align-items: center; gap: var(--esp-2); color: var(--cor-tinta-suave); font-size: var(--texto-pp); font-weight: 700; }
+.indicadorRotulo svg { color: var(--cor-folha); }
+.indicadorValor { font-family: var(--fonte-titulo); font-size: var(--texto-xg); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.indicadorDetalhe { color: var(--cor-tinta-suave); font-size: var(--texto-pp); }
+.tomDivida .indicadorValor, .tomDivida .indicadorRotulo svg { color: var(--cor-tomate); }
+.tomAlerta .indicadorValor, .tomAlerta .indicadorRotulo svg { color: var(--cor-manga-escura); }
+
+/* Quadro: barra de busca/filtros + tabela. */
+.barra {
+  display: flex; flex-wrap: wrap; gap: var(--esp-3); align-items: flex-end;
+  padding: var(--esp-3) var(--esp-4); border-bottom: 1px solid var(--cor-linha); background: var(--cor-superficie);
+}
+.barra > :first-child { flex: 1 1 18rem; }
+.quadro :global(.carregando) { padding: var(--esp-6) var(--esp-4); }
+
+/* Filtro segmentado (uma peça só, não pílulas soltas). */
+.filtros {
+  display: inline-flex; flex-wrap: wrap; padding: 3px; gap: 2px;
+  background: var(--cor-fundo); border: 1px solid var(--cor-linha); border-radius: var(--raio-m);
+}
+.filtro {
+  min-height: calc(var(--altura-toque) - 8px); padding: 0 var(--esp-3); border: 0; border-radius: calc(var(--raio-m) - 2px); cursor: pointer;
+  background: transparent; color: var(--cor-tinta-suave); font: inherit; font-size: var(--texto-pp); font-weight: 700; white-space: nowrap;
+}
+.filtro:hover { color: var(--cor-tinta); }
+.filtro[aria-pressed='true'] { background: var(--cor-superficie); color: var(--cor-tinta); box-shadow: var(--sombra); }
+.filtro:focus-visible { outline: 3px solid var(--cor-manga); outline-offset: 1px; }
+
+.nomeProduto { font-weight: 700; }
+.produtoCelula { display: inline-flex; align-items: center; gap: var(--esp-3); min-width: 0; text-align: left; }
+.codigo { display: inline-block; min-width: 2.75rem; margin-right: var(--esp-2); color: var(--cor-tinta-suave); font-variant-numeric: tabular-nums; font-weight: 700; }
+
+.selos { display: inline-flex; flex-wrap: wrap; gap: var(--esp-1); }
+
+.saldoNegativo { color: var(--cor-tomate); font-weight: 700; }
+.saldoZerado { color: var(--cor-manga-escura); font-weight: 700; }
+
+@media (max-width: 760px) {
+  .indicador { border-right: 0; border-bottom: 1px solid var(--cor-linha); padding: var(--esp-3) var(--esp-4); grid-template-columns: 1fr auto; align-items: center; }
+  .indicador:last-child { border-bottom: 0; }
+  .indicadorRotulo { grid-column: 1; }
+  .indicadorValor { grid-column: 2; grid-row: 1 / span 2; font-size: var(--texto-gg); }
+  .indicadorDetalhe { grid-column: 1; }
+  .quadro.quadro { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+  .barra { margin-bottom: var(--esp-3); padding: var(--esp-3); border: 1px solid var(--cor-linha); border-radius: var(--raio-g); box-shadow: var(--sombra); }
+  .barra > :first-child { flex-basis: 100%; }
+  .filtros { display: flex; width: 100%; }
+  .filtros { flex-wrap: nowrap; }
+  .filtro { flex: 1 1 0; min-width: 0; padding: var(--esp-1) var(--esp-2); white-space: normal; line-height: 1.2; }
+}
+
+/* histórico */
+.topoHistorico { display: grid; gap: var(--esp-3); margin-bottom: var(--esp-4); }
+.saldoGrande { font-size: var(--texto-g); font-weight: 700; font-variant-numeric: tabular-nums; }
+.movs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-2); }
+.mov { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--esp-3); padding: var(--esp-3); border: 1px solid var(--cor-linha); border-radius: var(--raio-m); background: var(--cor-superficie); }
+.movTipo { font-weight: 700; }
+.movDelta { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.movMais { color: var(--cor-ok); }
+.movMenos { color: var(--cor-tomate); }
+.movDetalhe { grid-column: 1 / -1; color: var(--cor-tinta-suave); font-size: var(--texto-pp); }
+.movMotivo { grid-column: 1 / -1; font-style: italic; }
+
+/* perda / ajuste */
+.opcoes { display: grid; gap: var(--esp-2); border: 0; padding: 0; margin: 0; }
+.opcoes legend { font-weight: 700; margin-bottom: var(--esp-1); padding: 0; }
+.opcao {
+  display: flex; gap: var(--esp-3); align-items: flex-start; padding: var(--esp-3); cursor: pointer;
+  border: 1px solid var(--cor-linha); border-radius: var(--raio-m); background: var(--cor-superficie);
+}
+.opcao:has(input:checked) { border-color: var(--cor-folha); background: var(--cor-folha-clara); }
+.opcao:has(input:focus-visible) { box-shadow: 0 0 0 3px var(--cor-manga); }
+.opcao input { width: 1.3rem; height: 1.3rem; margin-top: 2px; accent-color: var(--cor-folha); }
+.opcaoTitulo { font-weight: 700; display: block; }
+.opcaoDica { color: var(--cor-tinta-suave); font-size: var(--texto-pp); }
+.previa { padding: var(--esp-3); border-radius: var(--raio-m); background: var(--cor-manga-clara); font-weight: 700; }
+
+/* seletor de produto */
+.seletor { position: relative; }
+.sugestoes {
+  list-style: none; margin: var(--esp-1) 0 0; padding: var(--esp-1); display: grid; gap: 2px;
+  border: 1px solid var(--cor-linha); border-radius: var(--raio-m); background: var(--cor-superficie); box-shadow: var(--sombra-alta);
+  max-height: 18rem; overflow-y: auto;
+}
+.sugestao {
+  display: flex; width: 100%; justify-content: space-between; gap: var(--esp-3); align-items: center;
+  min-height: var(--altura-toque); padding: 0.25rem var(--esp-3); border: 0; border-radius: var(--raio-p);
+  background: transparent; color: var(--cor-tinta); font: inherit; text-align: left; cursor: pointer;
+}
+.sugestao:hover, .sugestaoAtiva { background: var(--cor-folha-clara); }
+.semSugestao { padding: var(--esp-3); color: var(--cor-tinta-suave); }
+.escolhido {
+  display: flex; justify-content: space-between; align-items: center; gap: var(--esp-3);
+  min-height: var(--altura-toque); padding: var(--esp-2) var(--esp-3);
+  border: 1px solid var(--cor-folha); border-radius: var(--raio-m); background: var(--cor-folha-clara);
+}
+.escolhidoNome { font-weight: 700; }
+
+/* compra: um painel branco com seções; total + ação principal no rodapé (fixo embaixo ao rolar). */
+.formPainel.formPainel { max-width: 52rem; overflow: visible; }
+.secao { display: grid; gap: var(--esp-4); }
+.secaoForm { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: var(--esp-4); padding: var(--esp-4); }
+.secaoForm + .secaoForm { border-top: 1px solid var(--cor-linha); }
+.secaoCabecalho p { margin-top: var(--esp-1); color: var(--cor-tinta-suave); font-size: var(--texto-pp); line-height: 1.45; }
+.secaoCampos { display: grid; gap: var(--esp-4); min-width: 0; }
+.tituloSecao { font-size: var(--texto-p); font-weight: 700; }
+.fornecedorLinha { display: flex; flex-wrap: wrap; gap: var(--esp-3); align-items: flex-end; }
+.fornecedorLinha > :first-child { flex: 1 1 16rem; }
+.novoFornecedor { display: grid; gap: var(--esp-3); padding: var(--esp-4); border: 1px solid var(--cor-linha); border-radius: var(--raio-m); background: var(--cor-superficie-2); }
+
+.itens { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-3); }
+.item { display: grid; gap: var(--esp-3); padding: var(--esp-3) var(--esp-4) var(--esp-4); border: 1px solid var(--cor-linha); border-radius: var(--raio-m); background: var(--cor-superficie-2); }
+.itemTopo { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-2); min-height: 2.25rem; }
+.itemNumero { font-weight: 700; font-size: var(--texto-pp); color: var(--cor-tinta-suave); }
+.itemCampos { display: grid; gap: var(--esp-3); grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); align-items: start; }
+.modoCusto { justify-self: start; display: inline-flex; padding: 3px; gap: 2px; background: var(--cor-fundo); border: 1px solid var(--cor-linha); border-radius: var(--raio-m); }
+.modoCusto button {
+  min-height: 2.25rem; padding: 0 var(--esp-3); border: 0; border-radius: calc(var(--raio-m) - 2px); background: transparent; color: var(--cor-tinta-suave);
+  font: inherit; font-size: var(--texto-pp); font-weight: 700; cursor: pointer;
+}
+.modoCusto button[aria-pressed='true'] { background: var(--cor-superficie); color: var(--cor-tinta); box-shadow: var(--sombra); }
+.modoCusto button:focus-visible { outline: 3px solid var(--cor-manga); outline-offset: 1px; }
+.subtotal { display: flex; justify-content: space-between; gap: var(--esp-3); padding-top: var(--esp-2); border-top: 1px dashed var(--cor-linha); color: var(--cor-tinta-suave); }
+.subtotal strong { color: var(--cor-tinta); font-variant-numeric: tabular-nums; }
+
+.totalCompra {
+  position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4); border-top: 1px solid var(--cor-linha); border-radius: 0 0 var(--raio-g) var(--raio-g);
+  background: var(--cor-superficie-2); box-shadow: var(--sombra-rodape);
+}
+.totalRotulo { color: var(--cor-tinta-suave); font-size: var(--texto-pp); font-weight: 700; }
+.totalValor { font-family: var(--fonte-titulo); font-size: var(--texto-g); font-weight: 700; font-variant-numeric: tabular-nums; }
+.totalNota { color: var(--cor-tinta-suave); font-size: var(--texto-pp); }
+
+@media (max-width: 900px) {
+  .secaoForm { grid-template-columns: 1fr; gap: var(--esp-3); }
+}
+@media (max-width: 760px) {
+  .secaoForm { padding: var(--esp-3); }
+  .item { padding: var(--esp-3); }
+  .totalCompra { flex-wrap: nowrap; padding: var(--esp-2) var(--esp-3); }
+  .totalValor { font-size: var(--texto-m); }
+}

@@ -1,0 +1,104 @@
+/*
+ * Tokens visuais da retaguarda. Use SEMPRE as variáveis (não escreva cor/hex solta nas páginas).
+ *
+ * Identidade (revisão 11/11/2026 — "cores mais neutras", marca CK Frutas preto + dourado):
+ *  - grafite/preto como cor de ação e do menu (os nomes "folha" ficaram por compatibilidade);
+ *  - dourado do logo só para "onde estou" e destaque; verde só para sucesso; paleta verde antiga anotada no doc 19 §19.8;
+ *  - tomate só para dívida/perigo (nunca decorativo);
+ *  - densidade de sistema de gestão: base 16px no PC, alvo de toque maior em tela de toque;
+ *  - números (dinheiro, peso) sempre com algarismos alinhados (tabular-nums).
+ */
+:root {
+  /* cores — marca */
+  --cor-folha: #222222;        /* principal: botões, links (grafite) */
+  --cor-folha-escura: #161616; /* menu lateral, moldura do caixa */
+  --cor-folha-media: #3a3a3a;  /* hover do botão principal */
+  --cor-folha-clara: #efefed;  /* fundos de destaque suave */
+  --cor-broto: #7fcf95;        /* bolinha "tudo enviado", rótulo do total no caixa */
+  --cor-marca-fundo: #0a0a0a;  /* preto do logo CK Frutas (lado do login) */
+  --cor-manga: #d9ab3a;        /* dourado do logo: item ativo do menu, foco */
+  --cor-manga-escura: #7a5600; /* texto sobre fundo dourado claro */
+  --cor-manga-clara: #faf3e0;
+  --cor-tomate: #b42318;       /* dívida, erro, ação perigosa */
+  --cor-tomate-escura: #8f1c13;
+  --cor-tomate-clara: #fdecea;
+  --cor-uva: #5b3f8c;
+  --cor-uva-clara: #f0ebf8;
+  --cor-ok: #1b7a46;
+  --cor-ok-escura: #12502f;    /* texto sobre fundo ok claro */
+  --cor-ok-clara: #e4f4ea;
+
+  /* cores — bordas suaves de selo/aviso */
+  --cor-ok-borda: #c4e5d0;
+  --cor-manga-borda: #f1d98d;
+  --cor-manga-tinta: #5c4300;  /* texto de aviso informativo */
+  --cor-tomate-borda: #f3c3bd;
+  --cor-uva-borda: #dcd0ee;
+
+  /* cores — sobre fundo escuro (menu, botão principal, barra do celular) */
+  --cor-sobre-folha: #ffffff;
+  --cor-sobre-folha-texto: #e0e0e0;  /* item do menu */
+  --cor-sobre-folha-suave: #ababab;  /* ícones e subtítulos do menu */
+  --cor-sobre-folha-fraca: #9a9a9a;  /* título de grupo do menu */
+  --cor-sobre-folha-botao: #cfcfcf;  /* botão Sair */
+  --cor-realce-claro: rgba(255, 255, 255, 0.07);  /* hover sobre fundo escuro */
+  --cor-realce-claro-forte: rgba(255, 255, 255, 0.12);
+  --cor-divisa-clara: rgba(255, 255, 255, 0.08);
+  --cor-girador-claro: rgba(255, 255, 255, 0.4);
+
+  /* véus e anéis */
+  --cor-veu: rgba(20, 20, 20, 0.45);           /* atrás de modal / menu aberto */
+  --cor-barra-topo: rgba(255, 255, 255, 0.92); /* barra do topo translúcida */
+  --cor-listra: rgba(244, 244, 243, 0.5);     /* linha par de tabela */
+  --anel-foco: 0 0 0 3px rgba(34, 34, 34, 0.16);
+  --anel-foco-erro: 0 0 0 3px rgba(180, 35, 24, 0.16);
+
+  /* cores — neutros */
+  --cor-tinta: #1c1c1c;        /* texto */
+  --cor-tinta-suave: #5c5c5c;  /* texto secundário (≥ 6,5:1 no branco) */
+  --cor-tinta-fraca: #808080;  /* só para detalhe não essencial */
+  --cor-fundo: #f4f4f3;        /* fundo da página */
+  --cor-superficie: #ffffff;   /* cartões, tabelas, campos */
+  --cor-superficie-2: #f9f9f8; /* cabeçalho de tabela, rodapé de cartão */
+  --cor-linha: #e3e3e1;        /* bordas */
+  --cor-linha-forte: #bfbfbc;  /* borda de campo */
+
+  /* tipografia */
+  --fonte-texto: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
+  --fonte-titulo: 'Bricolage Grotesque', 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
+  --texto-pp: 0.875rem;  /* 14px: detalhe, cabeçalho de tabela */
+  --texto-p: 1rem;       /* 16px: corpo */
+  --texto-m: 1.125rem;   /* 18px: campo, destaque */
+  --texto-g: 1.375rem;   /* 22px: título de seção */
+  --texto-gg: 1.75rem;   /* 28px: título da página */
+  --texto-xg: 2.25rem;   /* 36px: número de destaque */
+
+  /* espaço (múltiplos de 4px) */
+  --esp-1: 0.25rem;  /*  4 */
+  --esp-2: 0.5rem;   /*  8 */
+  --esp-3: 1rem;     /* 16 */
+  --esp-4: 1.5rem;   /* 24 */
+  --esp-5: 2rem;     /* 32 */
+  --esp-6: 3rem;     /* 48 */
+
+  /* forma */
+  --raio-p: 6px;
+  --raio-m: 8px;
+  --raio-g: 12px;
+  --altura-toque: 2.75rem; /* 44px: botão e campo */
+  --altura-topo: 3.75rem;  /* barra superior */
+  --sombra: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --sombra-botao: inset 0 -2px 0 rgba(0, 0, 0, 0.14);
+  --degrade-menu: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(0, 0, 0, 0.12));
+  --sombra-rodape: 0 -4px 12px rgba(0, 0, 0, 0.06); /* barra fixa no rodapé */
+  --sombra-alta: 0 12px 32px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.08);
+  --largura-menu: 15.5rem;
+  --largura-conteudo: 76rem;
+}
+
+/* Tela de toque (celular, tablet do balcão): alvo maior. */
+@media (pointer: coarse) {
+  :root {
+    --altura-toque: 3rem;
+  }
+}

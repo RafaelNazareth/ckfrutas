@@ -1,0 +1,250 @@
+[
+  {
+    "codigoCurto": 12,
+    "nome": "Abacate",
+    "arquivo": "12-abacate.webp",
+    "autor": "Ivar Leidus",
+    "licenca": "CC BY-SA 4.0",
+    "fonte": "https://commons.wikimedia.org/wiki/File:Avocado_Hass_-_single_and_halved.jpg"
+  },
+  {
+    "codigoCurto": 7,
+    "nome": "Abacaxi pérola",
+    "arquivo": "7-abacaxi-perola.webp",
+    "autor": "Alvesgaspar",
+    "licenca": "CC BY-SA 3.0",
+    "fonte": "https://commons.wikimedia.org/wiki/File:Ananas~May_2008-1.jpg"
+  },
+  {
+    "codigoCurto": 2,
+    "nome": "Banana nanica",
+    "arquivo": "2-banana-nanica.webp",
+    "autor": "Justus Blümer from Deutschland",
+    "licenca": "CC BY 2.0",
+    "fonte": "https://commons.wikimedia.org/wiki/File:Bananas_(white_background).jpg"
+  },
+  {
+    "codigoCurto": 1,
+    "nome": "Banana prata",
+    "arquivo": "1-banana-prata.webp",
+    "autor": "rawpixel.com",
+    "licenca": "CC0",
+    "fonte": "https://www.rawpixel.com/image/6041225/photo-image-public-domain-plant-fruit"
+  },
+  {
+    "codigoCurto": 4,
+    "nome": "Laranja pera",
+    "arquivo": "4-laranja-pera.webp",
+    "autor": "Evan-Amos",
+    "licenca": "CC BY-SA 3.0",
+    "fonte": "https://commons.wikimedia.org/wiki/File:Orange-Fruit-Pieces.jpg"
+  },
+  {
+    "codigoCurto": 5,
+    "nome": "Limão tahiti",
+    "arquivo": "5-limao-tahiti.webp",
+    "autor": "Rainer Zenz (de.wikipedia), edição: Nyks",
+    "licenca": "CC BY-SA 3.0",
+    "fonte": "https://commons.wikimedia.org/wiki/File:Limette-nyks.jpg"
+  },
+  {
+    "codigoCurto": 3,
+    "nome": "Maçã gala",
+    "arquivo": "3-maca-gala.webp",
+    "autor": "Abhijit Tembhekar from Mumbai, India",
+    "licenca": "CC BY 2.0",
+    "fonte": "https://commons.wikimedia.org/wiki/File:Red_Apple.jpg"
+  },
+  {
+    "codigoCurto": 6,
+    "nome": "Mamão formosa",
+    "arquivo": "6-mamao-formosa.webp",
+    "autor": "Ivar Leidus",
+    "licenca": "CC BY-SA 4.0",
+    "fonte": "https://commons.wikimedia.org/wiki/File:Papaya_-_longitudinal_section.jpg"
+  },
+  {
+    "codigoCurto": 9,
+    "nome": "Manga palmer",
+    "arquivo": "9-manga-palmer.webp",
+    "autor": "Renee Comet (National Cancer Institute)",
+    "licenca": "Public domain",
+    "fonte": "https://commons.wikimedia.org/wiki/File:Mango_(1).jpg"
+  },
+  {
+    "codigoCurto": 13,
+    "nome": "Maracujá azedo",
+    "arquivo": "13-maracuja-azedo.webp",
+    "autor": "Fibonacci (Wikimedia Commons)",
+    "licenca": "CC BY-SA 3.0",
+    "fonte": "https://commons.wikimedia.org/wiki/File:Maracuy%C3%A1.jpg"
+  },
+  {
+    "codigoCurto": 8,
+    "nome": "Melancia",
+    "arquivo": "8-melancia.webp",
+    "autor": "rawpixel.com",
+    "licenca": "CC0",
+    "fonte": "https://www.rawpixel.com/image/5937219/free-public-domain-cc0-photo"
+  },
+  {
+    "codigoCurto": 10,
+    "nome": "Morango (bandeja)",
+    "arquivo": "10-morango-bandeja.webp",
+    "autor": "Robert Owen-Wahl (Meditations)",
+    "licenca": "CC0",
+    "fonte": "https://commons.wikimedia.org/wiki/File:Strawberries-1239306.jpg"
+  },
+  {
+    "codigoCurto": 11,
+    "nome": "Uva Thompson sem semente",
+    "arquivo": "11-uva-thompson.webp",
+    "autor": "rawpixel.com",
+    "licenca": "CC0",
+    "fonte": "https://www.rawpixel.com/image/5919560/photo-image-public-domain-plant-green"
+  },
+  {
+    "codigoCurto": 35,
+    "nome": "Abobrinha italiana",
+    "arquivo": "35-abobrinha-italiana.webp",
+    "autor": "Evan-Amos",
+    "licenca": "Public domain",
+    "fonte": "https://commons.wikimedia.org/wiki/File:CSA-Striped-Zucchini.jpg"
+  },
+  {
+    "codigoCurto": 37,
+    "nome": "Alho roxo",
+    "arquivo": "37-alho-roxo.webp",
+    "autor": "Ivar Leidus",
+    "licenca": "CC BY-SA 4.0",
+    "fonte": "https://commons.wikimedia.org/wiki/File:Garlic_bulbs_and_cloves.jpg"
+  },
+  {
+    "codigoCurto": 32,
+    "nome": "Batata inglesa",
+    "arquivo": "32-batata-inglesa.webp",
+    "autor": "Petr Kratochvil",
+    "licenca": "CC0",
+    "fonte": "https://commons.wikimedia.org/wiki/File:Agriculture-72254.jpg"
+  },
+  {
+    "codigoCurto": 31,
+    "nome": "Cebola",
+    "arquivo": "31-cebola.webp",
+    "autor": "Colin",
+    "licenca": "CC BY-SA 3.0",
+    "fonte": "https://commons.wikimedia.org/wiki/File:Onion_on_White.JPG"
+  },
+  {
+    "codigoCurto": 33,
+    "nome": "Cenoura",
+    "arquivo": "33-cenoura.webp",
+    "autor": "rawpixel.com",
+    "licenca": "CC0",
+    "fonte": "https://www.rawpixel.com/image/5907013/free-carrots-image-public-domain-food-cc0-photo"
+  },
+  {
+    "codigoCurto": 36,
+    "nome": "Mandioca descascada",
+    "arquivo": "36-mandioca-descascada.webp",
+    "autor": "CIAT",
+    "licenca": "CC BY-SA 2.0",
+    "fonte": "https://commons.wikimedia.org/wiki/File:NP_VitA_Cassava_(5926172429).jpg"
+  },
+  {
+    "codigoCurto": 34,
+    "nome": "Pimentão verde",
+    "arquivo": "34-pimentao-verde.webp",
+    "autor": "Evan-Amos",
+    "licenca": "Public domain",
+    "fonte": "https://commons.wikimedia.org/wiki/File:Green-Bell-Pepper.jpg"
+  },
+  {
+    "codigoCurto": 30,
+    "nome": "Tomate italiano",
+    "arquivo": "30-tomate-italiano.webp",
+    "autor": "Fructibus",
+    "licenca": "CC0",
+    "fonte": "https://commons.wikimedia.org/wiki/File:3_x_Tomate_pera_2017_E.jpg"
+  },
+  {
+    "codigoCurto": 43,
+    "nome": "Água de coco 1 L",
+    "arquivo": "43-agua-de-coco.webp",
+    "autor": "rawpixel.com",
+    "licenca": "CC0",
+    "fonte": "https://www.rawpixel.com/image/6073624/photo-image-public-domain-leaf-plant"
+  },
+  {
+    "codigoCurto": 42,
+    "nome": "Mel silvestre 500 g",
+    "arquivo": "42-mel-silvestre.webp",
+    "autor": "Alabama Extension",
+    "licenca": "CC0",
+    "fonte": "https://commons.wikimedia.org/wiki/File:Small_Honey_Jar_with_Honeycomb.jpg"
+  },
+  {
+    "codigoCurto": 40,
+    "nome": "Ovos brancos (dúzia)",
+    "arquivo": "40-ovos-brancos.webp",
+    "autor": "Ravi Dwivedi",
+    "licenca": "CC BY-SA 4.0",
+    "fonte": "https://commons.wikimedia.org/wiki/File:White_eggs_crate.jpg"
+  },
+  {
+    "codigoCurto": 41,
+    "nome": "Ovos caipira (dúzia)",
+    "arquivo": "41-ovos-caipira.webp",
+    "autor": "PhotosPublicDomain.com",
+    "licenca": "Public domain",
+    "fonte": "https://commons.wikimedia.org/wiki/File:Brown-eggs.jpg"
+  },
+  {
+    "codigoCurto": 44,
+    "nome": "Suco de laranja natural 500 ml",
+    "arquivo": "44-suco-laranja.webp",
+    "autor": "USDA (Departamento de Agricultura dos EUA); edição: Arad",
+    "licenca": "Public domain",
+    "fonte": "https://commons.wikimedia.org/wiki/File:Orange_juice_1_edit1.jpg"
+  },
+  {
+    "codigoCurto": 20,
+    "nome": "Alface crespa",
+    "arquivo": "20-alface-crespa.webp",
+    "autor": "rawpixel.com",
+    "licenca": "CC0",
+    "fonte": "https://www.rawpixel.com/image/5944115/free-public-domain-cc0-photo"
+  },
+  {
+    "codigoCurto": 22,
+    "nome": "Cheiro-verde (maço)",
+    "arquivo": "22-cheiro-verde.webp",
+    "autor": "Garitzko",
+    "licenca": "Public domain",
+    "fonte": "https://commons.wikimedia.org/wiki/File:Petersilie.jpg"
+  },
+  {
+    "codigoCurto": 21,
+    "nome": "Couve manteiga (maço)",
+    "arquivo": "21-couve-manteiga.webp",
+    "autor": "Evan-Amos",
+    "licenca": "Public domain",
+    "fonte": "https://commons.wikimedia.org/wiki/File:Collard-Greens-Bundle.jpg"
+  },
+  {
+    "codigoCurto": 24,
+    "nome": "Repolho verde",
+    "arquivo": "24-repolho-verde.webp",
+    "autor": "rawpixel.com",
+    "licenca": "CC0",
+    "fonte": "https://www.rawpixel.com/image/5965509/cabbage"
+  },
+  {
+    "codigoCurto": 23,
+    "nome": "Rúcula (maço)",
+    "arquivo": "23-rucula.webp",
+    "autor": "QuimGil",
+    "licenca": "CC0",
+    "fonte": "https://commons.wikimedia.org/wiki/File:Gem%C3%BCsekoop_weekly_portion.jpg"
+  }
+]

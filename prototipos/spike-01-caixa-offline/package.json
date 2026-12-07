@@ -1,0 +1,11 @@
+{
+  "name": "spike-01-caixa-offline",
+  "private": true,
+  "description": "Protótipo descartável: caixa offline com leitor de código de barras e fila de sincronização",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server/server.mjs",
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,126 @@
+/* Livrinho de códigos: tela (consulta) e impressão (A4, 2 colunas). */
+
+.controles {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2) var(--esp-4);
+  margin-bottom: var(--esp-4); padding: var(--esp-2) var(--esp-4);
+  background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-g); box-shadow: var(--sombra);
+}
+.alternar { display: inline-flex; align-items: center; gap: var(--esp-2); min-height: var(--altura-toque); font-weight: 700; cursor: pointer; }
+.alternar input { width: 1.125rem; height: 1.125rem; accent-color: var(--cor-folha); }
+.dica { color: var(--cor-tinta-suave); font-size: var(--texto-pp); }
+
+.cabecalhoImpressao { display: none; }
+.contagemGrupo { display: none; }
+
+.livro { display: grid; gap: var(--esp-4); }
+
+.lista { list-style: none; margin: 0; padding: 0; }
+
+.linha {
+  display: grid;
+  grid-template-columns: 4.5rem auto minmax(0, 1fr) 10rem;
+  grid-template-areas: 'codigo foto nome barras';
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.codigo {
+  grid-area: codigo;
+  font-family: var(--fonte-titulo);
+  font-weight: 800;
+  font-size: var(--texto-gg);
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-folha);
+}
+.foto { grid-area: foto; }
+.texto { grid-area: nome; min-width: 0; display: grid; gap: 0.15rem; align-content: center; }
+.nome { font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.detalhe { color: var(--cor-tinta-suave); font-size: var(--texto-pp); }
+.preco { font-weight: 700; color: var(--cor-tinta); font-variant-numeric: tabular-nums; }
+.barras { grid-area: barras; display: block; width: 100%; height: auto; }
+
+/* Tela: cada categoria é um painel; os produtos ficam em linhas separadas por fio (não cartões soltos). */
+@media screen {
+  .grupo { background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-g); box-shadow: var(--sombra); overflow: hidden; }
+  .grupo h2 {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3);
+    margin: 0; padding: var(--esp-3) var(--esp-4); font-size: var(--texto-m); font-weight: 700;
+    border-bottom: 1px solid var(--cor-linha); background: var(--cor-superficie);
+  }
+  .contagemGrupo { display: inline-flex; }
+  .lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr)); }
+  .linha {
+    padding: 0.75rem var(--esp-4);
+    border-bottom: 1px solid var(--cor-linha);
+    box-shadow: inset -1px 0 0 var(--cor-linha);
+  }
+  .linha:hover { background: var(--cor-superficie-2); }
+  /* some com o fio do pé da última fileira */
+  .lista { margin-bottom: -1px; }
+}
+
+@media screen and (max-width: 480px) {
+  .lista { grid-template-columns: 1fr; }
+  .linha { grid-template-columns: 3.5rem auto minmax(0, 1fr); grid-template-areas: 'codigo foto nome' '. . barras'; row-gap: var(--esp-2); padding: 0.75rem var(--esp-3); box-shadow: none; }
+  .barras { max-width: 10rem; justify-self: start; }
+  .controles { padding: var(--esp-2) var(--esp-3); }
+}
+
+/* ---------- Impressão ---------- */
+@media print {
+  .soTela { display: none !important; }
+
+  .cabecalhoImpressao {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 0 0 4mm;
+    padding-bottom: 2mm;
+    border-bottom: 0.6mm solid #000;
+    font-family: var(--fonte-titulo);
+    color: #000;
+  }
+  .cabecalhoImpressao strong { font-size: 15pt; }
+  .cabecalhoImpressao span { font-size: 9pt; }
+
+  .livro { display: block; columns: 2; column-gap: 8mm; column-rule: 0.2mm solid #999; color: #000; }
+
+  .grupo { display: block; margin: 0 0 3mm; }
+  .grupo h2 {
+    font-size: 12pt;
+    margin: 0 0 1.5mm;
+    padding: 1mm 0;
+    border-bottom: 0.4mm solid #000;
+    color: #000;
+    break-after: avoid;
+    break-inside: avoid;
+  }
+
+  .lista { display: block; }
+  .contagemGrupo { display: none !important; }
+  /* No papel o livrinho fica só com código e nome (foto em impressora P&B vira mancha). */
+  .foto { display: none !important; }
+
+  .linha {
+    grid-template-columns: 15mm minmax(0, 1fr) 36mm;
+    grid-template-areas: 'codigo nome barras';
+    gap: 2mm;
+    padding: 1.2mm 0;
+    border: 0;
+    border-bottom: 0.2mm solid #bbb;
+    border-radius: 0;
+    background: #fff;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .codigo { font-size: 20pt; color: #000; text-align: left; }
+  .nome { font-size: 10.5pt; }
+  .detalhe { font-size: 8.5pt; color: #333; }
+  .preco { color: #000; }
+
+  /* 36 mm para 113 módulos (com zona de silêncio) ≈ 0,32 mm por módulo: perto do tamanho nominal do EAN-13. */
+  .barras { width: 36mm; max-width: none; justify-self: end; }
+}

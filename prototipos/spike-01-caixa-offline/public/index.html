@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Caixa offline (spike)</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <strong>Caixa — protótipo descartável</strong>
+    <span id="conexao" class="selo">…</span>
+    <span id="pendencias" class="selo">…</span>
+    <span id="armazenamento" class="selo" title="Armazenamento persistente do navegador">…</span>
+  </header>
+
+  <main>
+    <section class="caixa">
+      <label for="codigo">Código de barras (ou nome do produto + Enter)</label>
+      <input id="codigo" autocomplete="off" autofocus>
+      <p id="aviso" class="aviso" role="status"></p>
+
+      <table>
+        <thead><tr><th>Produto</th><th>Qtd.</th><th>Preço</th><th>Subtotal</th><th></th></tr></thead>
+        <tbody id="itens"></tbody>
+      </table>
+      <div class="total">TOTAL: <span id="total">R$ 0,00</span></div>
+
+      <div class="acoes">
+        <select id="forma">
+          <option value="DINHEIRO">Dinheiro</option>
+          <option value="PIX">Pix</option>
+          <option value="CARTAO">Cartão</option>
+          <option value="FIADO">Fiado</option>
+        </select>
+        <button id="cancelar" type="button">Cancelar venda</button>
+        <button id="finalizar" type="button" class="primario">Finalizar venda (F2)</button>
+      </div>
+
+      <h3>Estoque local</h3>
+      <table>
+        <thead><tr><th>Produto</th><th>Un.</th><th>Preço</th><th>Saldo exibido</th><th>Códigos</th></tr></thead>
+        <tbody id="estoque"></tbody>
+      </table>
+    </section>
+
+    <aside>
+      <h3>Diagnóstico do leitor</h3>
+      <dl id="diag">
+        <dt>Última leitura</dt><dd id="d-codigo">—</dd>
+        <dt>Caracteres</dt><dd id="d-chars">—</dd>
+        <dt>Intervalo médio entre teclas</dt><dd id="d-intervalo">—</dd>
+        <dt>Terminou com Enter?</dt><dd id="d-enter">—</dd>
+        <dt>Tipo detectado</dt><dd id="d-tipo">—</dd>
+      </dl>
+      <label><input type="checkbox" id="sem-enter"> Aceitar leitor que não envia Enter (finaliza após pausa)</label>
+
+      <h3>Etiqueta de balança</h3>
+      <label>Dígitos do produto <input id="b-produto" type="number" min="3" max="6" value="5"></label>
+      <label>Valor embutido
+        <select id="b-tipo"><option value="peso">peso (g)</option><option value="preco">preço (centavos)</option></select>
+      </label>
+      <p class="dica">Exemplos para digitar: <code id="exemplos"></code></p>
+
+      <h3>Simulação (servidor)</h3>
+      <div class="acoes">
+        <button data-modo="normal" type="button">Rede normal</button>
+        <button data-modo="offline" type="button">Servidor offline</button>
+        <button data-modo="falha-apos-aplicar" type="button">Perder próxima resposta</button>
+        <button data-modo="lento" type="button">Rede lenta</button>
+      </div>
+      <div class="acoes">
+        <select id="sim-produto"></select>
+        <input id="sim-qtd" type="number" min="0.001" step="0.001" value="1">
+        <button id="sim-pedido" type="button">Pedido online</button>
+      </div>
+      <button id="exportar" type="button">Exportar pendências (JSON)</button>
+      <pre id="estado-servidor"></pre>
+
+      <h3>Log</h3>
+      <ol id="log" reversed></ol>
+    </aside>
+  </main>
+
+  <script type="module" src="app.mjs"></script>
+</body>
+</html>

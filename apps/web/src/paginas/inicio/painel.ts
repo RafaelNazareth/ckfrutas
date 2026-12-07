@@ -1,0 +1,61 @@
+/**
+ * Contas do painel inicial (puras, testadas em painel.test.ts).
+ * Dinheiro em centavos; quantidade em milésimos.
+ */
+import { FORMAS_PAGAMENTO, type FormaPagamento } from '@frutas/dominio';
+import type { SaldoCliente } from '../../api/tipos.ts';
+import { ROTULO_FORMA } from '../caixa/carrinho.ts';
+
+export interface ResumoFiado {
+  totalCentavos: number;
+  quantidadeDevedores: number;
+  maiores: SaldoCliente[];
+}
+
+/** Quem deve (saldo > 0), do maior para o menor; `limite` corta a lista de maiores. */
+export function resumoFiado(saldos: readonly SaldoCliente[] | undefined, limite: number): ResumoFiado {
+  const devedores = (saldos ?? []).filter((s) => s.saldoCentavos > 0).sort((a, b) => b.saldoCentavos - a.saldoCentavos);
+  return {
+    totalCentavos: devedores.reduce((t, s) => t + s.saldoCentavos, 0),
+    quantidadeDevedores: devedores.length,
+    maiores: devedores.slice(0, limite),
+  };
+}
+
+interface ProdutoAlerta {
+  saldoMilesimos: number;
+  esgotadoManual: boolean;
+  ativo: boolean;
+}
+
+/** Produtos ativos que pedem atenção: saldo negativo, zerado ou marcados esgotados. Menor saldo primeiro. */
+export function produtosEmAlerta<T extends ProdutoAlerta>(produtos: readonly T[] | undefined): T[] {
+  return (produtos ?? [])
+    .filter((p) => p.ativo && (p.saldoMilesimos <= 0 || p.esgotadoManual))
+    .sort((a, b) => a.saldoMilesimos - b.saldoMilesimos);
+}
+
+export interface FatiaForma {
+  forma: FormaPagamento;
+  rotulo: string;
+  valorCentavos: number;
+  /** 0..1 do total recebido no dia. */
+  fracao: number;
+}
+
+/**
+ * Recebido por forma de pagamento (só as que tiveram valor), da maior para a menor.
+ * FIADO fica de fora: venda fiada não é dinheiro recebido hoje.
+ */
+export function fatiasPorForma(porForma: Record<FormaPagamento, number>): FatiaForma[] {
+  const formas = FORMAS_PAGAMENTO.filter((f) => f !== 'FIADO');
+  const total = formas.reduce((t, f) => t + (porForma[f] ?? 0), 0);
+  if (total <= 0) return [];
+  return formas.filter((f) => (porForma[f] ?? 0) > 0)
+    .map((f) => ({ forma: f, rotulo: ROTULO_FORMA[f], valorCentavos: porForma[f], fracao: porForma[f] / total }))
+    .sort((a, b) => b.valorCentavos - a.valorCentavos);
+}
+
+export function ticketMedio(totalCentavos: number, quantidade: number): number {
+  return quantidade > 0 ? Math.round(totalCentavos / quantidade) : 0;
+}

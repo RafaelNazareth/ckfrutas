@@ -1,0 +1,34 @@
+# Testes a cada push/PR: tipos, suíte com PGlite e a suíte da API contra um PostgreSQL 17 de verdade.
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # Mesmo Postgres da produção (pacote embedded-postgres, sem serviço extra no runner).
+      - run: npm run testar-postgres -w @frutas/api
+      # Os builds de produção também precisam passar.
+      - run: npm run build -w @frutas/web
+      - run: npm run build -w @frutas/loja

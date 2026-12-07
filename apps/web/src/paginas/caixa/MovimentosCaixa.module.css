@@ -1,0 +1,67 @@
+/* Janelas de abertura, sangria/suprimento e fechamento do caixa (doc 24). Só tokens de estilos/tokens.css. */
+
+.formulario { display: grid; gap: var(--esp-3); }
+
+.texto { margin: 0; color: var(--cor-tinta-suave); font-size: var(--texto-p); }
+
+.erro { margin: 0; }
+
+/* Destaque "na gaveta agora" na sangria */
+.destaque {
+  display: flex; align-items: baseline; justify-content: space-between; gap: var(--esp-3);
+  padding: var(--esp-2) var(--esp-3); border: 1px solid var(--cor-linha); border-radius: var(--raio-m);
+  background: var(--cor-superficie-2);
+}
+.destaqueValor { font-family: var(--fonte-titulo); font-weight: 700; font-size: var(--texto-g); }
+
+/* Conta da gaveta (fundo + vendas + ... = esperado) */
+.conta { display: grid; gap: var(--esp-1); margin: 0; padding: 0; list-style: none; }
+.contaLinha { display: grid; grid-template-columns: 1.25rem 1fr auto; gap: var(--esp-2); align-items: baseline; }
+.contaSinal { color: var(--cor-tinta-fraca); text-align: center; }
+.contaTotal {
+  margin-top: var(--esp-1); padding-top: var(--esp-2); border-top: 1px solid var(--cor-linha-forte);
+  font-weight: 700;
+}
+.contaTotal .contaValor { font-family: var(--fonte-titulo); font-size: var(--texto-g); }
+
+.secao { display: grid; gap: var(--esp-2); }
+.secaoTitulo { margin: 0; font-size: var(--texto-m); font-weight: 700; }
+
+.conferencia { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-1) var(--esp-4); margin: 0; }
+.conferencia div { display: flex; justify-content: space-between; gap: var(--esp-2); }
+.conferencia dt { color: var(--cor-tinta-suave); }
+.conferencia dd { margin: 0; }
+@media (max-width: 30rem) {
+  .conferencia { grid-template-columns: 1fr; }
+}
+
+/* Diferença ao vivo: Confere / Sobra / Falta */
+.diferenca {
+  display: flex; align-items: center; justify-content: center; min-height: 3rem;
+  padding: var(--esp-2) var(--esp-3); border: 1px solid var(--cor-linha); border-radius: var(--raio-m);
+  font-family: var(--fonte-titulo); font-weight: 700; font-size: var(--texto-g);
+  background: var(--cor-superficie-2); color: var(--cor-tinta-suave);
+}
+.diferencaConfere { background: var(--cor-ok-clara); color: var(--cor-ok-escura); border-color: var(--cor-ok-borda); }
+.diferencaSobra { background: var(--cor-manga-clara); color: var(--cor-manga-tinta); border-color: var(--cor-manga-borda); }
+.diferencaFalta { background: var(--cor-tomate-clara); color: var(--cor-tomate-escura); border-color: var(--cor-tomate-borda); }
+
+.movimentos { display: grid; gap: var(--esp-1); margin: 0; padding: 0; list-style: none; font-size: var(--texto-p); }
+.movimentos li { display: flex; justify-content: space-between; gap: var(--esp-2); }
+
+/* ---------- folha impressa do fechamento (mesmo padrão do comprovante: bobina de 80 mm) ---------- */
+.folha { display: none; }
+@media print {
+  :global(body.imprimindo-fechamento-caixa) > :not(.folha) { display: none !important; }
+  :global(body.imprimindo-fechamento-caixa) dialog { display: none !important; }
+  :global(body.imprimindo-fechamento-caixa) { background: #fff; }
+  :global(body.imprimindo-fechamento-caixa) > .folha { display: block; }
+  .cupom { width: 72mm; color: #000; font-family: 'Courier New', monospace; font-size: 11pt; line-height: 1.3; }
+  .cupom p { margin: 0 0 2mm; }
+  .cupom hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
+  .cupomEmpresa { font-size: 14pt; font-weight: 700; text-align: center; }
+  .cupomAviso { text-align: center; font-size: 9pt; }
+  .cupomLinha { display: flex; justify-content: space-between; gap: 2mm; }
+  .cupomTotal { font-size: 13pt; font-weight: 700; }
+  .cupomAssinatura { margin-top: 6mm !important; text-align: center; }
+}

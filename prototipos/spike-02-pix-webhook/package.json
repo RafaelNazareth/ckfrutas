@@ -1,0 +1,11 @@
+{
+  "name": "spike-02-pix-webhook",
+  "private": true,
+  "description": "Protótipo descartável: Pix com reserva de estoque e webhook assinado",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test"
+  }
+}

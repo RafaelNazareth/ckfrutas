@@ -1,0 +1,300 @@
+/* Estilos do módulo fiado/atacado + clientes. Só variáveis de estilos/tokens.css.
+   Padrão visual: CONVENCOES.md "Visual (revisão 06/11/2026)" — faixa de indicadores, .painel, .selo. */
+
+.pagina { display: grid; gap: var(--esp-4); min-width: 0; }
+
+/* ---------- faixa de indicadores (mesmo desenho do painel inicial) ---------- */
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-g);
+  box-shadow: var(--sombra);
+  overflow: hidden;
+}
+.indicador {
+  display: grid;
+  align-content: start;
+  gap: var(--esp-1);
+  padding: var(--esp-4);
+  border-right: 1px solid var(--cor-linha);
+  min-width: 0;
+}
+.indicador:last-child { border-right: 0; }
+.indicadorRotulo { display: flex; align-items: center; gap: var(--esp-2); color: var(--cor-tinta-suave); font-size: var(--texto-pp); font-weight: 700; }
+.indicadorRotulo svg { color: var(--cor-folha); width: 1.1rem; height: 1.1rem; }
+.indicadorValor {
+  font-family: var(--fonte-titulo);
+  font-size: var(--texto-xg);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.indicadorValorMenor { font-size: var(--texto-g); letter-spacing: -0.01em; }
+.indicadorDetalhe { color: var(--cor-tinta-suave); font-size: var(--texto-pp); }
+.indicadorAcao { display: flex; align-items: center; justify-content: flex-start; }
+.tomDivida .indicadorValor { color: var(--cor-tomate); }
+.tomDivida .indicadorRotulo svg { color: var(--cor-tomate); }
+.tomOk .indicadorValor { color: var(--cor-ok); }
+
+/* ---------- painéis de lista (tabela dentro do .painel) ---------- */
+.contagem { color: var(--cor-tinta-suave); font-size: var(--texto-pp); font-weight: 700; }
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+  align-items: end;
+  padding: var(--esp-3) var(--esp-4);
+  border-bottom: 1px solid var(--cor-linha);
+  background: var(--cor-superficie-2);
+}
+.filtros > :first-child { flex: 1 1 16rem; }
+.filtros :global(.campo__rotulo) { font-size: var(--texto-pp); }
+.marcador { display: inline-flex; align-items: center; gap: var(--esp-2); min-height: var(--altura-toque); color: var(--cor-tinta-suave); cursor: pointer; white-space: nowrap; }
+.marcador input { width: 1.15rem; height: 1.15rem; accent-color: var(--cor-folha); }
+.nomeCliente { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
+
+/* ---------- selos Atacado / Varejo / Inativo (classes globais .selo) ---------- */
+.tag { vertical-align: middle; }
+
+/* ---------- botões segmentados (filtro, forma de pagamento, quando) ---------- */
+.segmentos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.segmentos legend { font-weight: 700; margin-bottom: var(--esp-2); padding: 0; }
+.segmento {
+  min-height: var(--altura-toque);
+  padding: 0 var(--esp-3);
+  border: 1px solid var(--cor-linha-forte);
+  border-radius: var(--raio-m);
+  background: var(--cor-superficie);
+  color: var(--cor-tinta);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.1s, border-color 0.1s;
+}
+.segmento:hover { border-color: var(--cor-folha); background: var(--cor-superficie-2); }
+.segmentoAtivo,
+.segmentoAtivo:hover { background: var(--cor-folha); border-color: var(--cor-folha); color: var(--cor-sobre-folha); }
+
+/* ---------- seletor de cliente ---------- */
+.seletorLista {
+  list-style: none;
+  margin: var(--esp-2) 0 0;
+  padding: 0;
+  max-height: 22rem;
+  overflow-y: auto;
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-m);
+  background: var(--cor-superficie);
+}
+.seletorLista li + li { border-top: 1px solid var(--cor-linha); }
+.seletorOpcao {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  min-height: var(--altura-toque);
+  padding: var(--esp-2) var(--esp-3);
+  border: 0;
+  background: transparent;
+  color: var(--cor-tinta);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.seletorOpcao:hover,
+.seletorOpcaoFoco { background: var(--cor-folha-clara); }
+.seletorOpcaoFoco { box-shadow: inset 3px 0 0 var(--cor-folha); }
+.seletorEscolhido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  padding: var(--esp-2) var(--esp-2) var(--esp-2) var(--esp-3);
+  border: 1px solid var(--cor-linha-forte);
+  border-radius: var(--raio-m);
+  background: var(--cor-superficie-2);
+}
+.seletorNome { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); font-size: var(--texto-m); font-weight: 700; }
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--cor-folha-clara);
+  color: var(--cor-folha);
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: var(--texto-pp);
+}
+
+/* ---------- formulário em painel ---------- */
+.estreito { max-width: 44rem; width: 100%; }
+.coluna { display: grid; gap: var(--esp-4); max-width: 44rem; width: 100%; }
+.rodapePainel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--esp-2);
+  padding: var(--esp-3) var(--esp-4);
+  border-top: 1px solid var(--cor-linha);
+  background: var(--cor-superficie-2);
+}
+.rodapePainelEsquerda { justify-content: flex-start; }
+.espacoAbaixo { margin-bottom: var(--esp-4); }
+.espacoAcima { margin-top: var(--esp-4); }
+.contents { display: contents; }
+
+/* Saldo do cliente dentro do formulário de pagamento. */
+.saldoCaixa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  padding: var(--esp-3);
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-m);
+  background: var(--cor-superficie-2);
+}
+.saldoRotulo { color: var(--cor-tinta-suave); font-size: var(--texto-pp); font-weight: 700; }
+.saldoValor { font-family: var(--fonte-titulo); font-size: var(--texto-g); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+
+/* Confirmação depois de lançar. */
+.sucessoTitulo { display: flex; align-items: center; gap: var(--esp-2); }
+.sucessoTitulo svg { color: var(--cor-ok); }
+.sucessoValor { font-family: var(--fonte-titulo); font-size: var(--texto-xg); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sucessoDetalhe { margin-top: var(--esp-2); }
+
+/* Lista "Lançadas agora". */
+.lista { list-style: none; margin: 0; padding: 0; }
+.lista li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--esp-3); padding: 0.75rem var(--esp-4); }
+.lista li + li { border-top: 1px solid var(--cor-linha); }
+.listaTexto { min-width: 0; }
+
+/* ---------- abas do cliente ---------- */
+.abas {
+  display: flex;
+  gap: var(--esp-1);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--cor-linha);
+  scrollbar-width: none;
+}
+.aba {
+  flex: none;
+  min-height: var(--altura-toque);
+  padding: 0 var(--esp-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--cor-tinta-suave);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.aba:hover { color: var(--cor-tinta); }
+.abaAtiva,
+.abaAtiva:hover { color: var(--cor-folha); border-bottom-color: var(--cor-folha); }
+
+/* ---------- extrato ---------- */
+.cabecalhoExtrato { flex-wrap: wrap; }
+.navSemana { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
+.navSemanaTexto { font-weight: 700; font-variant-numeric: tabular-nums; }
+.navSemanaSub { color: var(--cor-tinta-suave); font-size: var(--texto-pp); font-weight: 400; }
+
+.folha { padding: var(--esp-4); }
+.folhaCabecalho { display: none; }
+.folhaLinhas { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.folhaLinhas th,
+.folhaLinhas td { padding: 0.625rem var(--esp-2); border-bottom: 1px solid var(--cor-linha); text-align: left; vertical-align: top; }
+.folhaLinhas th { font-size: var(--texto-pp); color: var(--cor-tinta-suave); background: var(--cor-superficie-2); }
+.folhaLinhas .valor { text-align: right; white-space: nowrap; }
+.folhaLinhas .dia { white-space: nowrap; width: 4.5rem; }
+.linhaSaldoAnterior td { font-weight: 700; }
+.credito { color: var(--cor-ok); }
+.resumo { display: grid; gap: var(--esp-1); width: min(100%, 26rem); margin: var(--esp-4) 0 0 auto; font-variant-numeric: tabular-nums; }
+.resumo div { display: flex; justify-content: space-between; gap: var(--esp-3); color: var(--cor-tinta-suave); }
+.resumo div span:last-child { color: var(--cor-tinta); }
+.total {
+  align-items: baseline;
+  margin-top: var(--esp-2);
+  padding-top: var(--esp-3);
+  border-top: 1px solid var(--cor-linha-forte);
+  font-family: var(--fonte-titulo);
+  font-size: var(--texto-g);
+  font-weight: 700;
+}
+.resumo .total,
+.resumo .total span:last-child { color: var(--cor-tinta); }
+.resumo .total span:last-child { font-size: var(--texto-gg); letter-spacing: -0.02em; }
+.resumo .total span.totalDivida { color: var(--cor-tomate); }
+.rodapeFolha { margin-top: var(--esp-4); color: var(--cor-tinta-suave); font-size: var(--texto-pp); }
+
+/* ---------- ficha do cliente ---------- */
+.dados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-3) var(--esp-5); margin: 0; }
+.dado { display: grid; gap: 0.125rem; align-content: start; min-width: 0; }
+.dadoLargo { grid-column: 1 / -1; }
+.dados dt { color: var(--cor-tinta-suave); font-size: var(--texto-pp); font-weight: 700; }
+.dados dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.riscado { text-decoration: line-through; color: var(--cor-tinta-suave); }
+.lancamento { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1) var(--esp-2); }
+
+@media (max-width: 760px) {
+  .indicador { border-right: 0; border-bottom: 1px solid var(--cor-linha); padding: var(--esp-3) var(--esp-4); }
+  .indicador:last-child { border-bottom: 0; }
+  .indicadorValor { font-size: var(--texto-gg); }
+  .indicadorValorMenor { font-size: var(--texto-m); }
+  .dados { grid-template-columns: 1fr; }
+  .rodapePainel > :global(.botao) { flex: 1 1 auto; }
+  .filtros { padding: var(--esp-3); }
+  .folha { padding: var(--esp-3); }
+  .lista li { padding: 0.75rem var(--esp-3); }
+  /* Tabela dentro do painel: no celular as linhas viram uma lista simples (sem cartão dentro de cartão). */
+  .painelLista :global(.tabela tr) { margin: 0; border: 0; border-bottom: 1px solid var(--cor-linha); border-radius: 0; box-shadow: none; }
+  .painelLista :global(.tabela tbody tr:last-child) { border-bottom: 0; }
+  .painelLista .avatar { display: none; }
+  .nomeCliente { justify-content: flex-end; text-align: right; }
+  .lancamento { justify-content: flex-end; text-align: right; }
+  .aba { padding: 0 var(--esp-2); }
+}
+
+/* ---------- impressão do extrato (vira PDF para o WhatsApp) ---------- */
+@media print {
+  /* Só vale com um extrato na tela (:has), para não mexer na impressão de outros módulos (ex.: livrinho). */
+  :global(body):has(.folha) :global(.menu),
+  :global(body):has(.folha) :global(.barra-topo),
+  :global(body):has(.folha) :global(.cabecalho-pagina),
+  :global(body):has(.folha) :global(.toasts),
+  .naoImprimir { display: none !important; }
+  :global(body):has(.folha) :global(.casca) { display: block; }
+  :global(body):has(.folha) :global(.conteudo) { max-width: none; padding: 0; }
+  .painelExtrato { border: 0 !important; box-shadow: none !important; overflow: visible; }
+  .folha { border: 0; box-shadow: none; padding: 0; font-size: 12pt; color: #000; }
+  .folhaCabecalho { display: block; margin-bottom: 12pt; padding-bottom: 8pt; border-bottom: 2px solid #000; }
+  .folhaLoja { font-family: var(--fonte-titulo); font-size: 20pt; font-weight: 800; }
+  .folhaLinhas th { background: none; }
+  .folhaLinhas th,
+  .folhaLinhas td { border-bottom-color: #999; }
+  .folhaLinhas tr { break-inside: avoid; }
+  .resumo div,
+  .resumo div span:last-child { color: #000; }
+  .total { border-top: 2px solid #000; }
+  .resumo .total span:last-child { font-size: 22pt; }
+}

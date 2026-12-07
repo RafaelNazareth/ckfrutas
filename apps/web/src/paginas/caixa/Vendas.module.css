@@ -1,0 +1,96 @@
+.pagina { display: grid; gap: var(--esp-4); }
+.acoes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--esp-2); }
+
+/* Faixa única de números do dia (mesmo padrão do painel inicial). */
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-g);
+  box-shadow: var(--sombra);
+  overflow: hidden;
+}
+.indicador { display: grid; align-content: start; gap: var(--esp-1); padding: var(--esp-4); border-right: 1px solid var(--cor-linha); }
+.indicador:last-child { border-right: 0; }
+.indicadorRotulo { display: flex; align-items: center; gap: var(--esp-2); color: var(--cor-tinta-suave); font-size: var(--texto-pp); font-weight: 700; }
+.indicadorRotulo svg { color: var(--cor-folha); flex: none; }
+.indicadorValor { font-family: var(--fonte-titulo); font-size: var(--texto-xg); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+.indicadorDetalhe { color: var(--cor-tinta-suave); font-size: var(--texto-pp); }
+.tomAlerta .indicadorValor,
+.tomAlerta .indicadorRotulo svg { color: var(--cor-manga-escura); }
+
+.colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: var(--esp-4); align-items: start; }
+.quadro { min-width: 0; }
+.quadroVazio { padding: var(--esp-3) var(--esp-4); }
+.subtitulo { font-size: var(--texto-p); }
+
+.tabelaTotais { width: 100%; border-collapse: collapse; font-size: var(--texto-p); }
+.tabelaTotais th { text-align: left; font-size: var(--texto-pp); font-weight: 700; color: var(--cor-tinta-suave); padding: 0.625rem var(--esp-3); background: var(--cor-superficie-2); border-bottom: 1px solid var(--cor-linha); }
+.tabelaTotais td { padding: 0.625rem var(--esp-3); border-bottom: 1px solid var(--cor-linha); }
+.tabelaTotais td:first-child { padding-left: var(--esp-4); }
+.tabelaTotais td:last-child { padding-right: var(--esp-4); white-space: nowrap; }
+.tabelaTotais tbody tr:last-child td { border-bottom: 0; }
+.tabelaTotais tfoot td { border-top: 1px solid var(--cor-linha-forte); border-bottom: 0; background: var(--cor-superficie-2); font-weight: 700; }
+.tabelaTotais :global(.a-direita) { text-align: right; }
+
+/* Itens no detalhe da venda (modal): tabela com borda própria. */
+.tabelaItens { border: 1px solid var(--cor-linha); border-radius: var(--raio-m); border-collapse: separate; border-spacing: 0; overflow: hidden; }
+.tabelaItens td:first-child,
+.tabelaItens th:first-child { padding-left: var(--esp-3); }
+.tabelaItens td:last-child,
+.tabelaItens th:last-child { padding-right: var(--esp-3); }
+
+.painelVendas { min-width: 0; }
+.cancelada { display: inline-flex; align-items: center; gap: var(--esp-2); color: var(--cor-tinta-suave); }
+
+.detalhe { display: grid; gap: var(--esp-3); }
+.pagamentos { list-style: none; margin: 0; padding: 0; border: 1px solid var(--cor-linha); border-radius: var(--raio-m); overflow: hidden; }
+.pagamentos li { display: flex; justify-content: space-between; gap: var(--esp-2); padding: 0.625rem var(--esp-3); background: var(--cor-superficie-2); }
+.pagamentos li + li { border-top: 1px solid var(--cor-linha); }
+
+.soImpressao { display: none; }
+.tituloImpressao { font-size: var(--texto-g); }
+
+@media (max-width: 760px) {
+  .indicadores { grid-template-columns: 1fr 1fr; }
+  .indicador { padding: var(--esp-3); border-right: 0; border-bottom: 1px solid var(--cor-linha); }
+  .indicador:nth-child(odd) { border-right: 1px solid var(--cor-linha); }
+  .indicador:nth-last-child(-n + 2) { border-bottom: 0; }
+  .indicadorValor { font-size: var(--texto-g); }
+  .colunas { gap: var(--esp-3); }
+  /* No celular a tabela vira cartões: o painel some para não ficar cartão dentro de cartão. */
+  .painelVendas:global(.painel) { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+  .painelVendas :global(.painel__cabecalho) { padding: 0 0 var(--esp-2); border-bottom: 0; }
+}
+@media (max-width: 400px) {
+  .indicadores { grid-template-columns: 1fr; }
+  .indicador:nth-child(odd) { border-right: 0; }
+  .indicador:nth-last-child(2) { border-bottom: 1px solid var(--cor-linha); }
+}
+
+/* ---------- Impressão: "fechamento do caixa" (só quando esta página está na tela) ---------- */
+@media print {
+  :global(body):has(.pagina) :global(.menu),
+  :global(body):has(.pagina) :global(.barra-topo),
+  :global(body):has(.pagina) :global(.menu__fundo),
+  :global(body):has(.pagina) :global(.toasts),
+  :global(body):has(.pagina) :global(.pular-para-conteudo) { display: none !important; }
+  :global(body):has(.pagina) :global(.casca) { display: block; }
+  :global(body):has(.pagina) :global(.conteudo) { max-width: none; padding: 0; }
+  :global(body):has(.pagina) { background: var(--cor-superficie); }
+
+  .naoImprimir { display: none !important; }
+  .soImpressao { display: grid; gap: var(--esp-1); }
+  .pagina { gap: var(--esp-3); font-size: 12pt; }
+  .pagina :global(.cartao),
+  .pagina :global(.painel),
+  .indicadores { box-shadow: none; break-inside: avoid; }
+  .indicadores { grid-template-columns: repeat(4, 1fr); }
+  .indicador { padding: var(--esp-2) var(--esp-3); border-right: 1px solid var(--cor-linha); border-bottom: 0; }
+  .indicador:last-child { border-right: 0; }
+  .indicadorRotulo svg { display: none; }
+  .indicadorValor { font-size: 16pt; }
+  .colunas { grid-template-columns: repeat(3, 1fr); gap: var(--esp-2); }
+  .pagina :global(.tabela tbody tr) { break-inside: avoid; }
+}

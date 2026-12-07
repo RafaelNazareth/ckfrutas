@@ -1,0 +1,29 @@
+{
+  "name": "sistema-frutas",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Sistema da loja de frutas: caixa offline, atacado/fiado semanal, estoque, relatórios e loja virtual",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev:api": "npm run dev -w @frutas/api",
+    "dev:web": "npm run dev -w @frutas/web",
+    "dev:loja": "npm run dev -w @frutas/loja",
+    "demo:pages": "node deploy/github-pages/montar.mjs",
+    "demo:servir": "node deploy/github-pages/servir.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.0"
+  }
+}

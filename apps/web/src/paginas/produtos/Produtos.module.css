@@ -1,0 +1,294 @@
+/* Produtos: lista, formulário e detalhe. Só variáveis de estilos/tokens.css. */
+
+/* ---------- Lista: um quadro só (barra de filtros + tabela + rodapé) ---------- */
+.quadro { margin-top: var(--esp-1); }
+.filtros {
+  display: grid;
+  grid-template-columns: minmax(14rem, 2fr) minmax(11rem, 1fr) auto;
+  align-items: end;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  border-bottom: 1px solid var(--cor-linha);
+  background: var(--cor-superficie);
+}
+
+.marcar { display: inline-flex; align-items: center; gap: var(--esp-2); min-height: var(--altura-toque); font-weight: 700; font-size: var(--texto-pp); cursor: pointer; white-space: nowrap; }
+.marcar input { width: 1.125rem; height: 1.125rem; flex: none; accent-color: var(--cor-folha); }
+
+.codigo { display: inline-block; min-width: 2.25rem; font-family: var(--fonte-titulo); font-weight: 700; font-size: var(--texto-m); font-variant-numeric: tabular-nums; color: var(--cor-folha); }
+.nome { font-weight: 700; }
+.categoria { display: block; margin-top: 0.125rem; color: var(--cor-tinta-suave); font-size: var(--texto-pp); }
+
+.selos { display: inline-flex; flex-wrap: wrap; gap: var(--esp-1); margin-left: var(--esp-2); vertical-align: 1px; }
+
+.linhaInativa { opacity: 0.6; }
+
+/* Ação de esgotar: botão pequeno, sem peso; ganha contorno quando a linha está em foco/hover. */
+.acaoRapida.acaoRapida { min-height: 2.25rem; padding: 0 0.75rem; font-size: var(--texto-pp); box-shadow: none; white-space: nowrap; }
+.acaoEsgotar.acaoEsgotar { background: transparent; border-color: transparent; color: var(--cor-tinta-suave); }
+.acaoEsgotar.acaoEsgotar:hover:not(:disabled),
+.acaoEsgotar.acaoEsgotar:focus-visible { background: var(--cor-superficie); border-color: var(--cor-linha-forte); color: var(--cor-tinta); }
+tr:hover .acaoEsgotar.acaoEsgotar,
+tr:focus-within .acaoEsgotar.acaoEsgotar { border-color: var(--cor-linha-forte); background: var(--cor-superficie); color: var(--cor-tinta); }
+.acaoVoltar.acaoVoltar { color: var(--cor-folha); border-color: var(--cor-folha); }
+
+/* Texto do botão de esgotar: curto só em tela média (abaixo). */
+.textoCurto { display: none; }
+
+/*
+ * Tela média (tablet, notebook 1024px): a tabela não cabe no painel (≈710px). Some a coluna Unidade (a unidade já
+ * aparece no Estoque, ex.: "12 kg"), o espaçamento aperta e o botão usa o texto curto. Sem rolagem horizontal.
+ */
+@media (min-width: 761px) and (max-width: 1200px) {
+  .quadro :global(.tabela) th:nth-child(3),
+  .quadro :global(.tabela) td:nth-child(3) { display: none; }
+  .quadro :global(.tabela) th,
+  .quadro :global(.tabela) td { padding-left: var(--esp-2); padding-right: var(--esp-2); }
+  .quadro :global(.tabela) th:first-child,
+  .quadro :global(.tabela) td:first-child { padding-left: var(--esp-3); }
+  .quadro :global(.tabela) th:last-child,
+  .quadro :global(.tabela) td:last-child { padding-right: var(--esp-3); }
+  .textoLongo { display: none; }
+  .textoCurto { display: inline; }
+}
+
+.contagem { margin: 0; padding: 0.75rem var(--esp-4); border-top: 1px solid var(--cor-linha); background: var(--cor-superficie-2); color: var(--cor-tinta-suave); font-size: var(--texto-pp); }
+.quadro :global(.carregando) { padding: var(--esp-6) var(--esp-4); }
+
+@media (max-width: 760px) {
+  /* No celular a tabela vira cartões: o quadro some e a barra de filtros vira um cartão próprio. */
+  .quadro.quadro { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+  .filtros {
+    grid-template-columns: 1fr;
+    gap: var(--esp-2);
+    margin-bottom: var(--esp-3);
+    padding: var(--esp-3);
+    border: 1px solid var(--cor-linha);
+    border-radius: var(--raio-g);
+    box-shadow: var(--sombra);
+  }
+  .contagem { background: transparent; border: 0; padding: var(--esp-2) 0; }
+  .acaoEsgotar.acaoEsgotar { border-color: var(--cor-linha-forte); color: var(--cor-tinta); }
+}
+
+/* ---------- Formulário: um painel branco, seções com título à esquerda, ações no rodapé ---------- */
+.largura { max-width: 52rem; }
+.formPainel { max-width: 52rem; }
+.secao { display: grid; gap: var(--esp-4); }
+
+.secaoForm {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  gap: var(--esp-4);
+  padding: var(--esp-4);
+}
+.secaoForm + .secaoForm { border-top: 1px solid var(--cor-linha); }
+.secaoCabecalho h2 { font-size: var(--texto-p); font-weight: 700; }
+.secaoCabecalho p { margin-top: var(--esp-1); color: var(--cor-tinta-suave); font-size: var(--texto-pp); line-height: 1.45; }
+.secaoCampos { display: grid; gap: var(--esp-4); min-width: 0; }
+
+.opcaoMarcar { display: grid; gap: 0.125rem; }
+.dicaMarcar { color: var(--cor-tinta-suave); font-size: var(--texto-pp); padding-left: calc(1.125rem + var(--esp-2)); }
+
+.rodapeForm {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-3) var(--esp-4);
+  border-top: 1px solid var(--cor-linha);
+  background: var(--cor-superficie-2);
+}
+
+@media (max-width: 900px) {
+  .secaoForm { grid-template-columns: 1fr; gap: var(--esp-3); }
+}
+@media (max-width: 480px) {
+  .secaoForm { padding: var(--esp-3); }
+  .rodapeForm { padding: var(--esp-3); flex-direction: column-reverse; align-items: stretch; }
+  .rodapeForm > * { width: 100%; }
+}
+
+.categoriaLinha { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--esp-2); }
+@media (max-width: 480px) {
+  .categoriaLinha { grid-template-columns: 1fr; }
+}
+
+.codigoLinha { display: grid; grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr); align-items: center; gap: var(--esp-4); }
+@media (max-width: 560px) {
+  .codigoLinha { grid-template-columns: 1fr; }
+}
+.previaBarras { display: grid; gap: var(--esp-1); justify-items: start; color: var(--cor-tinta-suave); font-size: var(--texto-pp); }
+.barras { width: 11rem; height: auto; border: 1px solid var(--cor-linha); border-radius: var(--raio-p); }
+
+.listaCodigos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--esp-2); }
+.chip { display: inline-flex; align-items: center; gap: var(--esp-2); padding: var(--esp-1) var(--esp-1) var(--esp-1) var(--esp-3); background: var(--cor-folha-clara); border: 1px solid var(--cor-linha); border-radius: 999px; font-variant-numeric: tabular-nums; font-weight: 700; }
+.chipRemover { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border: 0; border-radius: 50%; background: transparent; color: var(--cor-tomate); cursor: pointer; }
+.chipRemover:hover { background: var(--cor-tomate-clara); }
+.adicionarCodigo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--esp-2); }
+/* Alinha o botão com a caixa do campo (rótulo em cima), mesmo quando aparece erro embaixo. */
+.botaoAoLadoDoCampo { margin-top: calc(1.5em + var(--esp-1)); }
+
+/* ---------- Resumo / leitura ---------- */
+.selosResumo { display: inline-flex; flex-wrap: wrap; gap: var(--esp-1); padding-top: 0.25rem; }
+.notaFicha { margin-top: var(--esp-4); }
+.resumo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-3); margin-bottom: var(--esp-4); }
+.resumoNumeros { display: flex; flex-wrap: wrap; gap: var(--esp-5); }
+.resumoNumeros div { display: grid; }
+.rotulo { color: var(--cor-tinta-suave); font-size: var(--texto-pp); font-weight: 700; }
+.valorGrande { font-family: var(--fonte-titulo); font-size: var(--texto-g); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.ficha { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--esp-4); margin: 0; }
+.ficha div { display: grid; gap: var(--esp-1); }
+.ficha dt { color: var(--cor-tinta-suave); font-size: var(--texto-pp); font-weight: 700; }
+.ficha dd { margin: 0; font-size: var(--texto-m); }
+
+/* Campos lado a lado alinhados pelo topo (um com dica e outro sem não ficam com caixas de alturas diferentes). */
+.linhaTopo { align-items: start; }
+.semQuebra { white-space: nowrap; }
+@media (max-width: 480px) {
+  .adicionarCodigo { grid-template-columns: 1fr; }
+  .botaoAoLadoDoCampo { margin-top: 0; }
+}
+
+/* ---------- Lista: miniatura da foto ao lado do nome ---------- */
+.produtoCelula { display: flex; align-items: center; gap: var(--esp-3); min-width: 0; }
+.produtoTexto { min-width: 0; }
+
+/* ---------- Ficha (só leitura): foto à esquerda ---------- */
+.fichaComFoto { display: grid; grid-template-columns: 11rem minmax(0, 1fr); align-items: start; gap: var(--esp-4); }
+.fichaFoto { max-width: 11rem; }
+@media (max-width: 560px) {
+  .fichaComFoto { grid-template-columns: 1fr; }
+  .fichaFoto { max-width: 14rem; }
+}
+
+/* ---------- Campo "Foto do produto" ---------- */
+.campoFoto { display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; gap: var(--esp-4); }
+@media (max-width: 640px) {
+  .campoFoto { grid-template-columns: 1fr; }
+}
+
+.fotoQuadro {
+  position: relative;
+  width: 100%;
+  max-width: 22rem;
+  aspect-ratio: 1;
+  border-radius: var(--raio-g);
+}
+.fotoQuadro[data-vazio] { border: 2px dashed var(--cor-linha-forte); background: var(--cor-superficie-2); }
+.fotoQuadro[data-arrastando] { outline: 3px solid var(--cor-manga); outline-offset: 2px; }
+.fotoQuadro[data-arrastando][data-vazio] { border-color: var(--cor-manga); background: var(--cor-manga-clara); }
+.fotoImagem.fotoImagem { width: 100%; height: 100%; box-shadow: var(--sombra); }
+
+.fotoVazia {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--esp-2);
+  width: 100%;
+  height: 100%;
+  padding: var(--esp-4);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--cor-tinta-suave);
+  font: inherit;
+  font-size: var(--texto-pp);
+  line-height: 1.4;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.12s, color 0.12s;
+}
+.fotoVazia strong { color: var(--cor-tinta); font-size: var(--texto-m); }
+.fotoVazia:hover:not(:disabled) { background: var(--cor-folha-clara); color: var(--cor-tinta); }
+.fotoVazia:focus-visible { outline: 3px solid var(--cor-manga); outline-offset: 2px; }
+.fotoVaziaIcone {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  margin-bottom: var(--esp-1);
+  border-radius: 50%;
+  background: var(--cor-superficie);
+  color: var(--cor-folha);
+  box-shadow: var(--sombra), 0 0 0 1px var(--cor-linha);
+}
+
+.fotoOcupado {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--esp-2);
+  border-radius: var(--raio-g);
+  background: var(--cor-barra-topo);
+  color: var(--cor-tinta);
+  font-weight: 700;
+  font-size: var(--texto-pp);
+}
+.fotoSelo {
+  position: absolute;
+  left: var(--esp-2);
+  bottom: var(--esp-2);
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  background: var(--cor-barra-topo);
+  color: var(--cor-tinta);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  box-shadow: var(--sombra);
+}
+.fotoSeloErro { background: var(--cor-tomate); color: var(--cor-sobre-folha); }
+
+.fotoLado { display: grid; gap: var(--esp-3); align-content: start; min-width: 0; }
+.fotoBotoes { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
+.fotoRemover.fotoRemover { color: var(--cor-tomate); }
+.fotoRemover.fotoRemover:hover:not(:disabled) { background: var(--cor-tomate-clara); }
+/* "Tirar foto" abre a câmera direto: só faz sentido em tela de toque (no PC abriria o mesmo seletor). */
+@media (pointer: fine) {
+  .soToque.soToque { display: none; }
+}
+
+.fotoConfirmar {
+  display: grid;
+  gap: var(--esp-2);
+  padding: var(--esp-3);
+  border: 1px solid var(--cor-tomate-borda);
+  border-radius: var(--raio-m);
+  background: var(--cor-tomate-clara);
+  font-size: var(--texto-pp);
+}
+.fotoErro {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--esp-2);
+  padding: var(--esp-3);
+  border: 1px solid var(--cor-tomate-borda);
+  border-radius: var(--raio-m);
+  background: var(--cor-tomate-clara);
+  color: var(--cor-tomate-escura);
+  font-size: var(--texto-pp);
+  font-weight: 700;
+}
+.fotoErro svg { margin-top: 0.0625rem; }
+.fotoErro .fotoBotoes { margin-top: var(--esp-2); font-weight: 400; }
+.fotoAviso {
+  padding: var(--esp-2) var(--esp-3);
+  border: 1px solid var(--cor-manga-borda);
+  border-radius: var(--raio-m);
+  background: var(--cor-manga-clara);
+  color: var(--cor-manga-tinta);
+  font-size: var(--texto-pp);
+}
+.fotoDicas {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.125rem;
+  color: var(--cor-tinta-suave);
+  font-size: var(--texto-pp);
+  line-height: 1.45;
+}

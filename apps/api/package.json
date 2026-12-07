@@ -1,0 +1,29 @@
+{
+  "name": "@frutas/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "API central: catálogo, usuários, clientes, fiado/extrato semanal, estoque/compras, sincronização (futuro), pedidos (futuro)",
+  "scripts": {
+    "dev": "tsx watch src/servidor.ts",
+    "start": "node --import tsx src/servidor.ts",
+    "criar-usuario": "tsx src/scripts/criar-usuario.ts",
+    "test": "vitest run --hookTimeout=60000",
+    "typecheck": "tsc -p tsconfig.json",
+    "semear-demo": "tsx src/scripts/semear-demo.ts",
+    "semear-fotos": "tsx src/scripts/semear-fotos.ts",
+    "testar-postgres": "tsx src/scripts/testar-postgres.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.5.15",
+    "@frutas/dominio": "*",
+    "fastify": "^5.12.8",
+    "pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.15.0",
+    "embedded-postgres": "^17.11.0-beta.19"
+  }
+}
