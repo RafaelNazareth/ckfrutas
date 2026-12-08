@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, RouteShorthandOptions } from 'fastify';
-import { UNIDADES, ehUnidade, situacaoNoSite, type CobrancaPublica, type PedidoPublico, type Unidade } from '@frutas/dominio';
+import { PRAZO_RESERVA_MINUTOS, UNIDADES, ehUnidade, situacaoNoSite, type CobrancaPublica, type PedidoPublico, type Unidade } from '@frutas/dominio';
 import { num } from '../banco.ts';
 import { ErroHttp, ErroIntegridade } from '../http.ts';
 import { fotoUrlDaLinha, PREFIXO_URL_FOTO, sqlFotoUrl } from '../fotos.ts';
@@ -164,7 +164,7 @@ export async function rotasLoja(app: FastifyInstance): Promise<void> {
     );
 
     reply.header('cache-control', 'public, max-age=60');
-    const loja = configPublica(await lerConfigLoja(banco), formasAceitas(gateway));
+    const loja = configPublica(await lerConfigLoja(banco), formasAceitas(gateway), gateway.prazoReservaMinutos ?? PRAZO_RESERVA_MINUTOS);
     return { geradoEm: new Date().toISOString(), loja, categorias, produtos };
   });
 

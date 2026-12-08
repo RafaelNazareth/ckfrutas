@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
-import { PRAZO_RESERVA_MINUTOS } from '@frutas/dominio';
-import { LOJA } from '../loja.ts';
-import { MODO_DEMONSTRACAO } from '../servico.ts';
+import { useEffect, useState } from "react";
+import { LOJA, opcoesDoSite, textoPagamento } from "../loja.ts";
+import { MODO_DEMONSTRACAO } from "../servico.ts";
 
 interface Credito {
   nome: string;
@@ -17,7 +16,7 @@ interface Credito {
 export function PaginaSobre() {
   const [creditos, setCreditos] = useState<Credito[]>([]);
   useEffect(() => {
-    fetch('./dados/creditos-fotos.json')
+    fetch("./dados/creditos-fotos.json")
       .then((r) => (r.ok ? (r.json() as Promise<Credito[]>) : []))
       .then(setCreditos, () => setCreditos([]));
   }, []);
@@ -27,32 +26,48 @@ export function PaginaSobre() {
       <h1>Como funciona</h1>
       <ol className="passos">
         <li>
-          <strong>Escolha os produtos.</strong> Itens por quilo vão de meio em meio quilo; os demais, por unidade, bandeja ou dúzia.
+          <strong>Escolha os produtos.</strong> Itens por quilo vão de meio em
+          meio quilo; os demais, por unidade, bandeja ou dúzia.
         </li>
         <li>
-          <strong>Diga como quer receber.</strong> Retire na loja sem taxa ou receba no seu endereço.
+          <strong>Diga como quer receber.</strong> Retire na loja sem taxa ou
+          receba no seu endereço.
         </li>
         <li>
-          <strong>Pague com Pix ou cartão.</strong> Os produtos ficam guardados por {PRAZO_RESERVA_MINUTOS} minutos esperando o pagamento.
+          <strong>Pague com {textoPagamento()}.</strong> Os produtos ficam
+          guardados por {LOJA.prazoReservaMinutos} minutos esperando o
+          pagamento.
         </li>
         <li>
-          <strong>A loja separa e avisa.</strong> A equipe escolhe, pesa e manda mensagem no seu WhatsApp quando estiver pronto ou a caminho.
+          <strong>A loja separa e avisa.</strong> A equipe escolhe, pesa e manda
+          mensagem no seu WhatsApp quando estiver pronto ou a caminho.
         </li>
       </ol>
 
       <h2>Produtos por quilo</h2>
-      <p>O valor no carrinho é uma estimativa. Na separação a loja pesa cada item e acerta a diferença com você, para mais ou para menos.</p>
+      <p>
+        O valor no carrinho é uma estimativa. Na separação a loja pesa cada item
+        e acerta a diferença com você, para mais ou para menos.
+      </p>
 
       <h2>Produto esgotado</h2>
-      <p>A vitrine mostra o estoque da loja em tempo real. Quando algo acaba, aparece como “Esgotado no momento” e não entra no carrinho.</p>
+      <p>
+        A vitrine mostra o estoque da loja em tempo real. Quando algo acaba,
+        aparece como “Esgotado no momento” e não entra no carrinho.
+      </p>
 
       <h2>Privacidade</h2>
-      <p>Usamos seu nome, WhatsApp e endereço só para separar, entregar e avisar sobre o seu pedido. Os dados do cartão são digitados na página segura do banco e nunca passam pela loja.</p>
+      <p>
+        Usamos seu nome, WhatsApp e endereço só para separar, entregar e avisar
+        sobre o seu pedido.
+        {opcoesDoSite().cartao &&
+          " Os dados do cartão são digitados na página segura do banco e nunca passam pela loja."}
+      </p>
 
       {LOJA.politicaTroca && (
         <>
           <h2>Trocas</h2>
-          <p style={{ whiteSpace: 'pre-line' }}>{LOJA.politicaTroca}</p>
+          <p style={{ whiteSpace: "pre-line" }}>{LOJA.politicaTroca}</p>
         </>
       )}
 
@@ -70,18 +85,27 @@ export function PaginaSobre() {
       {MODO_DEMONSTRACAO && !LOJA.politicaTroca && (
         <>
           <h2>Trocas e contato</h2>
-          <p className="a-definir">Política de troca, endereço, horários, CNPJ e WhatsApp da loja entram aqui quando a {LOJA.nome} informar.</p>
+          <p className="a-definir">
+            Política de troca, endereço, horários, CNPJ e WhatsApp da loja
+            entram aqui quando a {LOJA.nome} informar.
+          </p>
         </>
       )}
 
       {creditos.length > 0 && (
         <details className="creditos">
           <summary>Créditos das fotos de demonstração</summary>
-          <p>As fotos abaixo são de bancos de imagem com licença livre. A loja pode trocar cada uma pela própria foto no cadastro do produto.</p>
+          <p>
+            As fotos abaixo são de bancos de imagem com licença livre. A loja
+            pode trocar cada uma pela própria foto no cadastro do produto.
+          </p>
           <ul>
             {creditos.map((c) => (
               <li key={c.nome}>
-                {c.nome}: foto de {c.autor}, <a href={c.fonte} target="_blank" rel="noreferrer">{c.licenca}</a>
+                {c.nome}: foto de {c.autor},{" "}
+                <a href={c.fonte} target="_blank" rel="noreferrer">
+                  {c.licenca}
+                </a>
               </li>
             ))}
           </ul>

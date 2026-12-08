@@ -1,4 +1,4 @@
-import { taxaEntregaProvisoria } from '@frutas/dominio';
+import { PRAZO_RESERVA_MINUTOS, taxaEntregaProvisoria } from '@frutas/dominio';
 import type { DadosLoja } from './logica/tipos.ts';
 
 /**
@@ -16,6 +16,8 @@ interface EstadoLoja {
   cnpj: string | null;
   politicaTroca: string | null;
   pagamentos: string[];
+  /** Minutos que o pedido fica guardado esperando o pagamento (vem do servidor). */
+  prazoReservaMinutos: number;
   retiradaAtiva: boolean;
   entregaAtiva: boolean;
   /** null = fórmula provisória por distância (Q-040). */
@@ -33,6 +35,7 @@ const PADRAO: EstadoLoja = {
   cnpj: null,
   politicaTroca: null,
   pagamentos: ['PIX', 'CARTAO'],
+  prazoReservaMinutos: PRAZO_RESERVA_MINUTOS,
   retiradaAtiva: true,
   entregaAtiva: true,
   taxaEntregaCentavos: null,
@@ -53,6 +56,7 @@ export function aplicarDadosLoja(d: DadosLoja): void {
     cnpj: d.cnpj ?? null,
     politicaTroca: d.politicaTroca ?? null,
     pagamentos: d.pagamentos?.length ? [...d.pagamentos] : PADRAO.pagamentos,
+    prazoReservaMinutos: d.prazoReservaMinutos ?? PADRAO.prazoReservaMinutos,
     retiradaAtiva: d.retiradaAtiva ?? true,
     entregaAtiva: d.entregaAtiva ?? true,
     taxaEntregaCentavos: d.taxaEntregaCentavos ?? null,
@@ -68,6 +72,11 @@ export function opcoesDoSite() {
     retirada: LOJA.retiradaAtiva,
     entrega: LOJA.entregaAtiva,
   };
+}
+
+/** "Pix ou cartão" ou só "Pix" (com o pix-manual o cartão fica desligado até integrar o banco). */
+export function textoPagamento(): string {
+  return opcoesDoSite().cartao ? 'Pix ou cartão' : 'Pix';
 }
 
 /** Taxa mostrada no site: a taxa única da loja ou, sem ela, a fórmula provisória (a API calcula igual). */

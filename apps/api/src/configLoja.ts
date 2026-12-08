@@ -105,7 +105,7 @@ export async function salvarConfigLoja(db: Executor, c: NovaConfigLoja, usuarioI
 }
 
 /** O que o SITE pode ver (lista branca): sem chave Pix, sem quem alterou. */
-export function configPublica(c: ConfigLoja, pagamentos: readonly string[]) {
+export function configPublica(c: ConfigLoja, pagamentos: readonly string[], prazoReservaMinutos: number) {
   return {
     nome: c.nome,
     descricao: c.descricao,
@@ -115,6 +115,8 @@ export function configPublica(c: ConfigLoja, pagamentos: readonly string[]) {
     cnpj: c.cnpj,
     politicaTroca: c.politicaTroca,
     pagamentos: [...pagamentos],
+    /** Quanto tempo o pedido fica guardado esperando o pagamento (depende do gateway: pix-manual = 60). */
+    prazoReservaMinutos,
     retiradaAtiva: c.retiradaAtiva,
     entregaAtiva: c.entregaAtiva,
     /** null = taxa calculada na hora (fórmula provisória, Q-040). */

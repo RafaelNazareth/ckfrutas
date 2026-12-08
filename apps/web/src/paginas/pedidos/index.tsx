@@ -173,9 +173,16 @@ export function PaginaPedidos() {
                     <dd className="numero">
                       <strong>{formatarDinheiro(p.totalCentavos)}</strong>
                       {p.entrega.taxaCentavos > 0 && <> (entrega {formatarDinheiro(p.entrega.taxaCentavos)})</>}
-                      {(p.descontoCentavos ?? 0) > 0 && <> (cupom {p.cupom}: − {formatarDinheiro(p.descontoCentavos)})</>}
                     </dd>
                   </div>
+                  {(p.descontoCentavos ?? 0) > 0 && (
+                    <div>
+                      <dt>Cupom</dt>
+                      <dd>
+                        {p.cupom}: − <span className="numero">{formatarDinheiro(p.descontoCentavos)}</span>
+                      </dd>
+                    </div>
+                  )}
                   {p.entrega.endereco && (
                     <div>
                       <dt>Endereço</dt>

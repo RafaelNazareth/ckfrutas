@@ -1,20 +1,33 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
-import { Banners, type Banner } from '../componentes/Banners.tsx';
-import { DISTANCIA_PADRAO_ENTREGA_KM, PRAZO_RESERVA_MINUTOS } from '@frutas/dominio';
-import { Preco } from '../componentes/CartaoProduto.tsx';
-import { Foto } from '../componentes/Foto.tsx';
-import { IconeBalanca, IconeEntrega, IconeLoja, IconeMais, IconePix, IconeRepetir, IconeSeta } from '../componentes/Icones.tsx';
-import { Prateleira } from '../componentes/Prateleira.tsx';
-import { Quantidade } from '../componentes/Quantidade.tsx';
-import { useLoja } from '../estado.tsx';
-import { dataHora, dinheiro, porUnidade } from '../formatos.ts';
-import { corredores, slugCategoria } from '../logica/busca.ts';
-import { apoioDoPreco } from '../logica/preco.ts';
-import { taxaPrevista } from '../logica/pedido.ts';
-import { itensParaGuardar, type ItemGuardado } from '../logica/repetir.ts';
-import type { ProdutoLoja } from '../logica/tipos.ts';
-import { LOJA, linkWhatsAppLoja } from '../loja.ts';
-import { servico } from '../servico.ts';
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { Banners, type Banner } from "../componentes/Banners.tsx";
+import { DISTANCIA_PADRAO_ENTREGA_KM } from "@frutas/dominio";
+import { Preco } from "../componentes/CartaoProduto.tsx";
+import { Foto } from "../componentes/Foto.tsx";
+import {
+  IconeBalanca,
+  IconeEntrega,
+  IconeLoja,
+  IconeMais,
+  IconePix,
+  IconeRepetir,
+  IconeSeta,
+} from "../componentes/Icones.tsx";
+import { Prateleira } from "../componentes/Prateleira.tsx";
+import { Quantidade } from "../componentes/Quantidade.tsx";
+import { useLoja } from "../estado.tsx";
+import { dataHora, dinheiro, porUnidade } from "../formatos.ts";
+import { corredores, slugCategoria } from "../logica/busca.ts";
+import { apoioDoPreco } from "../logica/preco.ts";
+import { taxaPrevista } from "../logica/pedido.ts";
+import { itensParaGuardar, type ItemGuardado } from "../logica/repetir.ts";
+import type { ProdutoLoja } from "../logica/tipos.ts";
+import {
+  LOJA,
+  linkWhatsAppLoja,
+  opcoesDoSite,
+  textoPagamento,
+} from "../loja.ts";
+import { servico } from "../servico.ts";
 
 /**
  * Produtos de vitrine da capa (código curto), em ordem de preferência. Só entram se estiverem à venda e com foto.
@@ -25,24 +38,46 @@ const CAPA_PREFERIDOS = [9, 10, 7, 11, 1, 3];
 const FOTO_DA_CATEGORIA = [1, 10, 30, 33, 20, 22, 40, 41];
 
 function vistosos(produtos: readonly ProdutoLoja[]): ProdutoLoja[] {
-  const comFoto = produtos.filter((p) => p.fotoUrl && p.situacao === 'DISPONIVEL');
-  const preferidos = CAPA_PREFERIDOS.map((c) => comFoto.find((p) => p.codigoCurto === c)).filter((p): p is ProdutoLoja => !!p);
+  const comFoto = produtos.filter(
+    (p) => p.fotoUrl && p.situacao === "DISPONIVEL",
+  );
+  const preferidos = CAPA_PREFERIDOS.map((c) =>
+    comFoto.find((p) => p.codigoCurto === c),
+  ).filter((p): p is ProdutoLoja => !!p);
   return [...preferidos, ...comFoto.filter((p) => !preferidos.includes(p))];
 }
 
 export function PaginaInicio() {
   const { catalogo, erro } = useLoja();
-  const grupos = useMemo(() => (catalogo ? corredores(catalogo.produtos, catalogo.categorias) : []), [catalogo]);
-  const capa = useMemo(() => (catalogo ? vistosos(catalogo.produtos).slice(0, 8) : []), [catalogo]);
+  const grupos = useMemo(
+    () => (catalogo ? corredores(catalogo.produtos, catalogo.categorias) : []),
+    [catalogo],
+  );
+  const capa = useMemo(
+    () => (catalogo ? vistosos(catalogo.produtos).slice(0, 8) : []),
+    [catalogo],
+  );
   const primeira = catalogo?.categorias[0] ?? null;
-  const banners = useMemo(() => montarBanners(capa, primeira), [capa, primeira]);
+  const banners = useMemo(
+    () => montarBanners(capa, primeira),
+    [capa, primeira],
+  );
 
   if (erro && !catalogo) return <ErroCatalogo />;
 
   return (
     <>
-      <h1 className="visualmente-oculto">{LOJA.nome}: frutas, legumes e verduras com retirada na loja ou entrega</h1>
-      {!catalogo ? <div className="banners banners--carregando esqueleto" aria-hidden="true" /> : <Banners banners={banners} />}
+      <h1 className="visualmente-oculto">
+        {LOJA.nome}: frutas, legumes e verduras com retirada na loja ou entrega
+      </h1>
+      {!catalogo ? (
+        <div
+          className="banners banners--carregando esqueleto"
+          aria-hidden="true"
+        />
+      ) : (
+        <Banners banners={banners} />
+      )}
       <Garantias />
 
       {!catalogo ? (
@@ -56,12 +91,19 @@ export function PaginaInicio() {
               <section className="secao" aria-labelledby={`prat-${i}`}>
                 <header className="secao__cabeca">
                   <h2 id={`prat-${i}`}>{g.categoria}</h2>
-                  <a className="secao__mais" href={`#/c/${slugCategoria(g.categoria)}`}>
+                  <a
+                    className="secao__mais"
+                    href={`#/c/${slugCategoria(g.categoria)}`}
+                  >
                     Ver todos ({g.produtos.length})
                     <IconeSeta tamanho={16} />
                   </a>
                 </header>
-                <Prateleira produtos={g.produtos} rotulo={g.categoria} prioridade={i === 0} />
+                <Prateleira
+                  produtos={g.produtos}
+                  rotulo={g.categoria}
+                  prioridade={i === 0}
+                />
               </section>
               {i === Math.min(1, grupos.length - 1) && <Atacado />}
             </Fragment>
@@ -78,10 +120,13 @@ export function PaginaInicio() {
 // ---------- banners da capa ----------
 
 function irParaAtacado() {
-  const alvo = document.getElementById('atacado');
+  const alvo = document.getElementById("atacado");
   if (!alvo) return;
-  const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  alvo.scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: 'start' });
+  const reduzir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  alvo.scrollIntoView({
+    behavior: reduzir ? "auto" : "smooth",
+    block: "start",
+  });
   alvo.focus({ preventScroll: true });
 }
 
@@ -89,20 +134,34 @@ function montarBanners(capa: ProdutoLoja[], primeira: string | null): Banner[] {
   const [destaque, ...resto] = capa;
   const banners: Banner[] = [];
   if (destaque) {
-    banners.push({ id: 'destaque', rotulo: `Destaque da semana: ${destaque.nome}`, tema: 'ouro', conteudo: <BannerDestaque p={destaque} primeira={primeira} /> });
+    banners.push({
+      id: "destaque",
+      rotulo: `Destaque da semana: ${destaque.nome}`,
+      tema: "ouro",
+      conteudo: <BannerDestaque p={destaque} primeira={primeira} />,
+    });
   }
   banners.push({
-    id: 'receber',
-    rotulo: 'Retire grátis ou receba em casa',
-    tema: 'claro',
+    id: "receber",
+    rotulo: "Retire grátis ou receba em casa",
+    tema: "claro",
     conteudo: (
       <>
         <div className="banner__texto">
           <p className="banner__chamada">Compre pelo site</p>
-          <h2 className="banner__titulo">Retire grátis na loja ou receba por {dinheiro(taxaPrevista('ENTREGA'))}</h2>
-          <p className="banner__sub">Monte o pedido, pague com Pix ou cartão e a equipe avisa no WhatsApp quando estiver pronto.</p>
+          <h2 className="banner__titulo">
+            Retire grátis na loja ou receba por{" "}
+            {dinheiro(taxaPrevista("ENTREGA"))}
+          </h2>
+          <p className="banner__sub">
+            Monte o pedido, pague com {textoPagamento()} e a equipe avisa no
+            WhatsApp quando estiver pronto.
+          </p>
           <div className="banner__botoes">
-            <a className="botao botao--grande" href={primeira ? `#/c/${slugCategoria(primeira)}` : '#/'}>
+            <a
+              className="botao botao--grande"
+              href={primeira ? `#/c/${slugCategoria(primeira)}` : "#/"}
+            >
               Começar a comprar
             </a>
             <a className="botao botao--grande botao--secundario" href="#/sobre">
@@ -121,17 +180,26 @@ function montarBanners(capa: ProdutoLoja[], primeira: string | null): Banner[] {
     ),
   });
   banners.push({
-    id: 'atacado',
-    rotulo: 'Atacado para comércios',
-    tema: 'preto',
+    id: "atacado",
+    rotulo: "Atacado para comércios",
+    tema: "preto",
     conteudo: (
       <>
         <div className="banner__texto">
           <p className="banner__chamada">Atacado {LOJA.nome}</p>
-          <h2 className="banner__titulo">Compra para restaurante, lanchonete ou mercado?</h2>
-          <p className="banner__sub">Caixa fechada com preço de atacado e conta semanal para clientes cadastrados.</p>
+          <h2 className="banner__titulo">
+            Compra para restaurante, lanchonete ou mercado?
+          </h2>
+          <p className="banner__sub">
+            Caixa fechada com preço de atacado e conta semanal para clientes
+            cadastrados.
+          </p>
           <div className="banner__botoes">
-            <button type="button" className="botao botao--grande botao--ouro" onClick={irParaAtacado}>
+            <button
+              type="button"
+              className="botao botao--grande botao--ouro"
+              onClick={irParaAtacado}
+            >
               Saiba como comprar no atacado
             </button>
           </div>
@@ -150,7 +218,13 @@ function montarBanners(capa: ProdutoLoja[], primeira: string | null): Banner[] {
 }
 
 /** O destaque da semana: foto grande, preço de plaquinha e o botão de compra ali mesmo. */
-function BannerDestaque({ p, primeira }: { p: ProdutoLoja; primeira: string | null }) {
+function BannerDestaque({
+  p,
+  primeira,
+}: {
+  p: ProdutoLoja;
+  primeira: string | null;
+}) {
   const { quantidadeNoCarrinho, mudar, abrirProduto } = useLoja();
   const qtd = quantidadeNoCarrinho(p.id);
   const apoio = apoioDoPreco(p);
@@ -163,23 +237,45 @@ function BannerDestaque({ p, primeira }: { p: ProdutoLoja; primeira: string | nu
           <Preco centavos={p.precoCentavos} tamanho="g" />
           <span>{porUnidade(p.unidade)}</span>
         </p>
-        {apoio && <p className="banner__sub">{apoio}. O peso é conferido na separação.</p>}
+        {apoio && (
+          <p className="banner__sub">
+            {apoio}. O peso é conferido na separação.
+          </p>
+        )}
         <div className="banner__botoes">
           {qtd > 0 ? (
-            <Quantidade produto={p} milesimos={qtd} aoMudar={(d) => mudar(p, d)} variante="escura" />
+            <Quantidade
+              produto={p}
+              milesimos={qtd}
+              aoMudar={(d) => mudar(p, d)}
+              variante="escura"
+            />
           ) : (
-            <button type="button" className="botao botao--grande" onClick={() => mudar(p, 1)}>
+            <button
+              type="button"
+              className="botao botao--grande"
+              onClick={() => mudar(p, 1)}
+            >
               <IconeMais tamanho={18} /> Adicionar ao carrinho
             </button>
           )}
           {primeira && (
-            <a className="botao botao--grande botao--secundario" href={`#/c/${slugCategoria(primeira)}`}>
+            <a
+              className="botao botao--grande botao--secundario"
+              href={`#/c/${slugCategoria(primeira)}`}
+            >
               Ver {primeira.toLowerCase()}
             </a>
           )}
         </div>
       </div>
-      <button type="button" className="banner__foto" onClick={() => abrirProduto(p)} aria-label={`Ver ${p.nome}`} tabIndex={-1}>
+      <button
+        type="button"
+        className="banner__foto"
+        onClick={() => abrirProduto(p)}
+        aria-label={`Ver ${p.nome}`}
+        tabIndex={-1}
+      >
         <Foto nome={p.nome} url={p.fotoUrl} prioridade />
       </button>
     </>
@@ -199,14 +295,14 @@ function Garantias() {
       <li>
         <IconeEntrega tamanho={26} />
         <span>
-          <strong>Entrega por {dinheiro(taxaPrevista('ENTREGA'))}</strong>
+          <strong>Entrega por {dinheiro(taxaPrevista("ENTREGA"))}</strong>
           Até {DISTANCIA_PADRAO_ENTREGA_KM} km da loja
         </span>
       </li>
       <li>
         <IconePix tamanho={26} />
         <span>
-          <strong>Pix ou cartão</strong>
+          <strong>{textoPagamento()}</strong>
           Pagamento seguro pelo site
         </span>
       </li>
@@ -223,24 +319,40 @@ function Garantias() {
 
 // ---------- categorias ----------
 
-function Categorias({ grupos }: { grupos: { categoria: string; produtos: ProdutoLoja[] }[] }) {
+function Categorias({
+  grupos,
+}: {
+  grupos: { categoria: string; produtos: ProdutoLoja[] }[];
+}) {
   if (grupos.length < 2) return null;
   return (
-    <section className="secao secao--categorias" aria-labelledby="categorias-titulo">
+    <section
+      className="secao secao--categorias"
+      aria-labelledby="categorias-titulo"
+    >
       <header className="secao__cabeca">
         <h2 id="categorias-titulo">Departamentos</h2>
       </header>
       <ul className="categorias">
         {grupos.map((g) => {
           const comFoto = g.produtos.filter((p) => p.fotoUrl);
-          const capa = FOTO_DA_CATEGORIA.map((c) => comFoto.find((p) => p.codigoCurto === c)).find(Boolean) ?? comFoto[0];
+          const capa =
+            FOTO_DA_CATEGORIA.map((c) =>
+              comFoto.find((p) => p.codigoCurto === c),
+            ).find(Boolean) ?? comFoto[0];
           return (
             <li key={g.categoria}>
-              <a className="categoria" href={`#/c/${slugCategoria(g.categoria)}`}>
-                <span className="categoria__foto">{capa && <Foto nome={capa.nome} url={capa.fotoUrl} />}</span>
+              <a
+                className="categoria"
+                href={`#/c/${slugCategoria(g.categoria)}`}
+              >
+                <span className="categoria__foto">
+                  {capa && <Foto nome={capa.nome} url={capa.fotoUrl} />}
+                </span>
                 <strong>{g.categoria}</strong>
                 <small>
-                  {g.produtos.length} {g.produtos.length === 1 ? 'produto' : 'produtos'}
+                  {g.produtos.length}{" "}
+                  {g.produtos.length === 1 ? "produto" : "produtos"}
                 </small>
               </a>
             </li>
@@ -268,7 +380,10 @@ function PecaDeNovo() {
     let vivo = true;
     servico
       .pedido(ultimo.codigo)
-      .then((r) => vivo && setDoServidor(r ? itensParaGuardar(r.pedido.itens) : null))
+      .then(
+        (r) =>
+          vivo && setDoServidor(r ? itensParaGuardar(r.pedido.itens) : null),
+      )
       .catch(() => vivo && setDoServidor(null));
     return () => {
       vivo = false;
@@ -282,7 +397,8 @@ function PecaDeNovo() {
         <div className="denovo__texto">
           <h2 id="denovo-titulo">Peça de novo</h2>
           <p>
-            Pedido nº {ultimo.numero}, de {dataHora(ultimo.criadoEm)}: {itens.length} {itens.length === 1 ? 'item' : 'itens'}.
+            Pedido nº {ultimo.numero}, de {dataHora(ultimo.criadoEm)}:{" "}
+            {itens.length} {itens.length === 1 ? "item" : "itens"}.
           </p>
         </div>
         <ul className="denovo__fotos" aria-label="Itens do último pedido">
@@ -291,10 +407,16 @@ function PecaDeNovo() {
               <Foto nome={i.nome} url={fotoDe(i.produtoId)} />
             </li>
           ))}
-          {itens.length > 6 && <li className="denovo__mais">+{itens.length - 6}</li>}
+          {itens.length > 6 && (
+            <li className="denovo__mais">+{itens.length - 6}</li>
+          )}
         </ul>
         <div className="denovo__acoes">
-          <button type="button" className="botao" onClick={() => repetir(itens)}>
+          <button
+            type="button"
+            className="botao"
+            onClick={() => repetir(itens)}
+          >
             <IconeRepetir tamanho={18} /> Pedir de novo
           </button>
           <a className="link" href={`#/pedido/${ultimo.codigo}`}>
@@ -317,19 +439,31 @@ function ComoFunciona() {
       <ol className="como__passos">
         <li>
           <strong>Monte o pedido</strong>
-          <span>Itens por quilo vão de meio em meio quilo; os outros, por unidade, bandeja ou dúzia.</span>
+          <span>
+            Itens por quilo vão de meio em meio quilo; os outros, por unidade,
+            bandeja ou dúzia.
+          </span>
         </li>
         <li>
           <strong>Pague pelo site</strong>
-          <span>Pix ou cartão. Os produtos ficam guardados por {PRAZO_RESERVA_MINUTOS} minutos esperando o pagamento.</span>
+          <span>
+            {textoPagamento()}. Os produtos ficam guardados por{" "}
+            {LOJA.prazoReservaMinutos} minutos esperando o pagamento.
+          </span>
         </li>
         <li>
           <strong>A equipe separa e pesa</strong>
-          <span>Cada item é escolhido e pesado. Se o peso mudar, a loja acerta a diferença com você.</span>
+          <span>
+            Cada item é escolhido e pesado. Se o peso mudar, a loja acerta a
+            diferença com você.
+          </span>
         </li>
         <li>
           <strong>Retire ou receba</strong>
-          <span>Você recebe a mensagem no WhatsApp quando estiver pronto ou a caminho.</span>
+          <span>
+            Você recebe a mensagem no WhatsApp quando estiver pronto ou a
+            caminho.
+          </span>
         </li>
       </ol>
     </section>
@@ -337,33 +471,76 @@ function ComoFunciona() {
 }
 
 function Atacado() {
-  const whats = linkWhatsAppLoja('Olá! Quero comprar no atacado para o meu comércio.');
+  const whats = linkWhatsAppLoja(
+    "Olá! Quero comprar no atacado para o meu comércio.",
+  );
   return (
-    <section className="atacado" id="atacado" tabIndex={-1} aria-labelledby="atacado-titulo">
+    <section
+      className="atacado"
+      id="atacado"
+      tabIndex={-1}
+      aria-labelledby="atacado-titulo"
+    >
       <div className="atacado__texto">
-        <h2 id="atacado-titulo">Compra para restaurante, lanchonete ou mercado?</h2>
-        <p>A {LOJA.nome} é distribuidora. Comércios compram por caixa, com preço de atacado e conta semanal para clientes cadastrados.</p>
+        <h2 id="atacado-titulo">
+          Compra para restaurante, lanchonete ou mercado?
+        </h2>
+        <p>
+          A {LOJA.nome} é distribuidora. Comércios compram por caixa, com preço
+          de atacado e conta semanal para clientes cadastrados.
+        </p>
         {whats ? (
-          <a className="botao botao--ouro botao--grande" href={whats} target="_blank" rel="noreferrer">
+          <a
+            className="botao botao--ouro botao--grande"
+            href={whats}
+            target="_blank"
+            rel="noreferrer"
+          >
             Falar com o atacado no WhatsApp
           </a>
         ) : (
-          <p className="atacado__nota">Para abrir seu cadastro de atacado, fale com a equipe na loja.</p>
+          <p className="atacado__nota">
+            Para abrir seu cadastro de atacado, fale com a equipe na loja.
+          </p>
         )}
       </div>
-      <img className="atacado__marca" src="./logo-ck-frutas.svg" alt="" width="220" height="96" loading="lazy" />
+      <img
+        className="atacado__marca"
+        src="./logo-ck-frutas.svg"
+        alt=""
+        width="220"
+        height="96"
+        loading="lazy"
+      />
     </section>
   );
 }
 
 function Perguntas() {
-  const taxa = dinheiro(taxaPrevista('ENTREGA'));
+  const taxa = dinheiro(taxaPrevista("ENTREGA"));
   const itens: [string, string][] = [
-    ['Como funciona o preço dos itens por quilo?', 'O valor no carrinho é uma estimativa. Na separação a equipe pesa cada item e acerta a diferença com você, para mais ou para menos.'],
-    ['Quanto custa a entrega?', `A entrega custa ${taxa} para endereços até ${DISTANCIA_PADRAO_ENTREGA_KM} km da loja. A loja confere o endereço e avisa se precisar ajustar. Retirar na loja é grátis.`],
-    ['Quais as formas de pagamento?', 'Pix, com aprovação na hora, ou cartão de crédito e débito. Os dados do cartão são digitados na página segura do banco e nunca passam pela loja.'],
-    ['E se um produto acabar?', 'A vitrine mostra o estoque da loja em tempo real. O que acaba aparece como “Esgotado no momento” e não entra no carrinho.'],
-    ['Como acompanho meu pedido?', 'Depois de pagar, a página do pedido mostra cada etapa. Ela fica salva em “Meus pedidos” neste aparelho, e a loja também avisa pelo WhatsApp.'],
+    [
+      "Como funciona o preço dos itens por quilo?",
+      "O valor no carrinho é uma estimativa. Na separação a equipe pesa cada item e acerta a diferença com você, para mais ou para menos.",
+    ],
+    [
+      "Quanto custa a entrega?",
+      `A entrega custa ${taxa} para endereços até ${DISTANCIA_PADRAO_ENTREGA_KM} km da loja. A loja confere o endereço e avisa se precisar ajustar. Retirar na loja é grátis.`,
+    ],
+    [
+      "Quais as formas de pagamento?",
+      opcoesDoSite().cartao
+        ? "Pix, com aprovação na hora, ou cartão de crédito e débito. Os dados do cartão são digitados na página segura do banco e nunca passam pela loja."
+        : "Pix pelo QR Code ou pelo código copia e cola, com o valor exato do pedido. A loja confere o recebimento e confirma o pedido.",
+    ],
+    [
+      "E se um produto acabar?",
+      "A vitrine mostra o estoque da loja em tempo real. O que acaba aparece como “Esgotado no momento” e não entra no carrinho.",
+    ],
+    [
+      "Como acompanho meu pedido?",
+      "Depois de pagar, a página do pedido mostra cada etapa. Ela fica salva em “Meus pedidos” neste aparelho, e a loja também avisa pelo WhatsApp.",
+    ],
   ];
   return (
     <section className="secao perguntas" aria-labelledby="perguntas-titulo">
@@ -390,7 +567,11 @@ export function ErroCatalogo() {
     <section className="estado">
       <h1>Não conseguimos carregar os produtos</h1>
       <p>Confira sua internet e tente de novo.</p>
-      <button type="button" className="botao" onClick={() => void recarregarCatalogo()}>
+      <button
+        type="button"
+        className="botao"
+        onClick={() => void recarregarCatalogo()}
+      >
         Tentar de novo
       </button>
     </section>

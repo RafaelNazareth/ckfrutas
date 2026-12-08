@@ -41,6 +41,7 @@ export interface DadosLoja {
   cnpj?: string | null;
   politicaTroca?: string | null;
   pagamentos?: string[];
+  prazoReservaMinutos?: number;
   retiradaAtiva?: boolean;
   entregaAtiva?: boolean;
   taxaEntregaCentavos?: number | null;

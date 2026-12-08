@@ -107,7 +107,7 @@ const porId = (id: string) => catalogo.corpo.produtos.find((p: any) => p.id === 
 describe('GET /api/loja/catalogo (pública)', () => {
   it('responde sem login', () => {
     expect(catalogo.status, JSON.stringify(catalogo.corpo)).toBe(200);
-    expect(catalogo.corpo.loja).toMatchObject({ nome: 'CK Frutas', whatsapp: null, pagamentos: ['PIX', 'CARTAO'] });
+    expect(catalogo.corpo.loja).toMatchObject({ nome: 'CK Frutas', whatsapp: null, pagamentos: ['PIX', 'CARTAO'], prazoReservaMinutos: 30 });
     expect(JSON.stringify(catalogo.corpo.loja)).not.toMatch(/pix_?chave/i);
     expect(Number.isNaN(Date.parse(catalogo.corpo.geradoEm))).toBe(false);
     expect(new Date(catalogo.corpo.geradoEm).toISOString()).toBe(catalogo.corpo.geradoEm);
