@@ -16,7 +16,8 @@ import {
   viasDaVenda,
   type ConfigImpressora,
 } from './config.ts';
-import { GAVETA, bobinaDeTeste, bobinaDoComprovante, bobinaDoFechamento } from './escpos.ts';
+import { GAVETA, bobinaDeTeste, bobinaDoComprovante, bobinaDoDanfe, bobinaDoFechamento } from './escpos.ts';
+import type { Danfe } from '../../fiscal/danfe.ts';
 import { enviarBytes } from './porta.ts';
 
 function armazenamento(): Storage | null {
@@ -81,6 +82,13 @@ export async function abrirGavetaSePrecisar(formas: readonly FormaPagamento[]): 
 export async function imprimirFechamentoDireto(s: SessaoCaixa): Promise<ResultadoImpressao> {
   if (modoImpressoraEfetivo() !== 'DIRETA') return 'NAVEGADOR';
   await enviarBytes(config, bobinaDoFechamento(s, config).bytes());
+  return 'IMPRESSO';
+}
+
+/** DANFE NFC-e (doc 31): uma via, com o QR Code nativo da impressora. */
+export async function imprimirDanfeDireto(d: Danfe): Promise<ResultadoImpressao> {
+  if (modoImpressoraEfetivo() !== 'DIRETA') return 'NAVEGADOR';
+  await enviarBytes(config, bobinaDoDanfe(d, config).bytes());
   return 'IMPRESSO';
 }
 

@@ -37,7 +37,8 @@ describe('CONSULTA (jurídico): só leitura', () => {
     expect(pode('CONSULTA', 'venda.registrar')).toBe(false);
   });
 
-  it.each(todasAcoes.filter((a) => !a.startsWith('consulta.')))('não pode "%s"', (acao) => {
+  // Ações só de leitura: consulta.* e *.consultar (ex.: fiscal.consultar — ver notas e exportar para o contador).
+  it.each(todasAcoes.filter((a) => !a.startsWith('consulta.') && !a.endsWith('.consultar')))('não pode "%s"', (acao) => {
     expect(pode('CONSULTA', acao)).toBe(false);
   });
 

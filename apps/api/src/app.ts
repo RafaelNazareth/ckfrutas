@@ -16,23 +16,29 @@ import { rotasPedidos } from './rotas/pedidos.ts';
 import { rotasRelatorios } from './rotas/relatorios.ts';
 import { rotasCaixa } from './rotas/caixa.ts';
 import { gatewayPorNome, type GatewayPagamento } from './pagamento/gateway.ts';
+import { rotasFiscal } from './rotas/fiscal.ts';
+import { emissorPorNome, type EmissorFiscal } from './fiscal/emissor.ts';
 
 export interface OpcoesApp {
   banco: Banco;
   logger?: FastifyServerOptions['logger'];
   /** Gateway de pagamento; ausente = escolhido por PAGAMENTO_GATEWAY (padrão 'simulado'; desconhecido = erro). */
   gateway?: GatewayPagamento;
+  /** Emissor de NFC-e; ausente = escolhido por FISCAL_EMISSOR (padrão 'teste' = nota simulada; desconhecido = erro). */
+  emissorFiscal?: EmissorFiscal;
 }
 
-export async function criarApp({ banco, logger = false, gateway }: OpcoesApp): Promise<FastifyInstance> {
+export async function criarApp({ banco, logger = false, gateway, emissorFiscal }: OpcoesApp): Promise<FastifyInstance> {
   // Antes de tudo: PAGAMENTO_GATEWAY inválido derruba a subida com mensagem clara.
   const gatewayEscolhido = gateway ?? gatewayPorNome(process.env.PAGAMENTO_GATEWAY);
+  const emissorEscolhido = emissorFiscal ?? emissorPorNome(process.env.FISCAL_EMISSOR);
   // Atrás do Caddy (deploy/), o IP real do cliente vem no X-Forwarded-For: confiar em 1 salto (o proxy).
   // Sem proxy, NÃO confiar (qualquer um poderia forjar o cabeçalho e escapar do freio de senha).
   const confiarProxy = process.env.CONFIAR_PROXY === 'sim' ? (_endereco: string, salto: number) => salto < 1 : false;
   const app = Fastify({ logger, bodyLimit: 1_000_000, trustProxy: confiarProxy });
   app.decorate('banco', banco);
   app.decorate('gateway', gatewayEscolhido);
+  app.decorate('emissorFiscal', emissorEscolhido);
   app.decorateRequest('usuario', null);
 
   app.addHook('onRequest', async (req) => {
@@ -119,6 +125,7 @@ export async function criarApp({ banco, logger = false, gateway }: OpcoesApp): P
   await app.register(rotasPedidos);
   await app.register(rotasRelatorios);
   await app.register(rotasCaixa);
+  await app.register(rotasFiscal);
 
   return app;
 }

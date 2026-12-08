@@ -46,6 +46,12 @@ services:
       # Senha do banco: use só letras e números (openssl rand -hex 24), porque ela entra numa URL.
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       PAGAMENTO_GATEWAY: ${PAGAMENTO_GATEWAY:-simulado}
+      # NFC-e: "teste" = notas simuladas, sem valor fiscal (docs/DEPLOY.md §14). Segredos fiscais só quando existirem.
+      FISCAL_EMISSOR: ${FISCAL_EMISSOR:-teste}
+      FISCAL_CSC: ${FISCAL_CSC:-}
+      FISCAL_CERTIFICADO_ARQUIVO: ${FISCAL_CERTIFICADO_ARQUIVO:-}
+      FISCAL_CERTIFICADO_SENHA: ${FISCAL_CERTIFICADO_SENHA:-}
+      FISCAL_CERTIFICADO_NO_PROVEDOR: ${FISCAL_CERTIFICADO_NO_PROVEDOR:-}
       # A API só é acessada pelo Caddy: o IP real do cliente vem no X-Forwarded-For (freio de senha por IP).
       CONFIAR_PROXY: sim
       # Só na PRIMEIRA subida (banco sem usuários). Depois de entrar, apague as duas linhas do .env.

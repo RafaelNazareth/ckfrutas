@@ -38,6 +38,11 @@ export const ACOES = {
   'caixa.movimentar': { perfis: ['ADMIN', 'OPERADOR'], pendente: true, descricao: 'Abrir o caixa, fazer sangria e suprimento' },
   // PROVISÓRIO: doc 19 item 4 — quem fecha o caixa e se a diferença bloqueia (doc 24).
   'caixa.fechar': { perfis: ['ADMIN', 'OPERADOR'], pendente: true, descricao: 'Fechar o caixa e conferir o dinheiro da gaveta' },
+  // PROVISÓRIO (doc 31): NFC-e ainda em modo de teste; matriz fina a confirmar com a cliente (doc 16 §16.8).
+  'fiscal.configurar': { perfis: ['ADMIN'], pendente: true, descricao: 'Configurar a emissão de nota fiscal (NFC-e)' },
+  'fiscal.emitir': { perfis: ['ADMIN', 'OPERADOR'], pendente: true, descricao: 'Emitir NFC-e de uma venda' },
+  'fiscal.consultar': { perfis: ['ADMIN', 'CONSULTA'], pendente: true, descricao: 'Ver notas fiscais e exportar para o contador' },
+  'fiscal.cancelar': { perfis: ['ADMIN'], pendente: true, descricao: 'Cancelar NFC-e autorizada' },
 } as const satisfies Record<string, RegraAcao>;
 
 export type Acao = keyof typeof ACOES;

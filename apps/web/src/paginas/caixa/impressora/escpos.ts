@@ -10,11 +10,13 @@
  *   ESC d n      avança n linhas
  *   GS V 66 0    avança até a guilhotina e corta (corte parcial da i9)
  *   ESC p 0 t1 t2  pulso na saída da gaveta (conector RJ da impressora)
+ *   GS ( k …     QR Code nativo (modelo 2, correção M): guardar os dados e imprimir (DANFE NFC-e, doc 31)
  * Bobina de 80 mm, fonte A 12×24: 48 colunas (área de 72 mm, 576 pontos). 42 e 32 para outras bobinas/fontes.
  */
 import { formatarDataHora, formatarDinheiro } from '../../../formatos.ts';
 import { NOME_EMPRESA } from '../../../marca.ts';
 import type { Comprovante } from '../comprovante.ts';
+import type { Danfe } from '../../fiscal/danfe.ts';
 import { plural } from '../fechamento.ts';
 import { ROTULO_MOVIMENTO, linhasConferencia, linhasGaveta, situacaoDiferenca, type SessaoCaixa } from '../movimentosCaixa.ts';
 
@@ -105,10 +107,27 @@ interface Estilo {
 }
 
 type Linha = { texto: string; centro: boolean } & Estilo;
+type ItemBobina = Linha | { qr: string };
+
+/**
+ * QR Code nativo ESC/POS (GS ( k, padrão Epson que a i9 segue): modelo 2, módulo de `tamanho` pontos, correção M.
+ * PENDENTE (doc 26/31): conferir na i9 da loja; se não sair, trocar por imagem rasterizada (GS v 0).
+ */
+export function comandosQr(texto: string, tamanho = 5): number[] {
+  const dados = codificar(texto, 'SEM_ACENTO');
+  const n = dados.length + 3;
+  return [
+    0x1d, 0x28, 0x6b, 4, 0, 0x31, 0x41, 0x32, 0x00, // modelo 2
+    0x1d, 0x28, 0x6b, 3, 0, 0x31, 0x43, tamanho, // tamanho do módulo
+    0x1d, 0x28, 0x6b, 3, 0, 0x31, 0x45, 0x31, // correção de erro M
+    0x1d, 0x28, 0x6b, n & 0xff, (n >> 8) & 0xff, 0x31, 0x50, 0x30, ...dados, // guarda os dados
+    0x1d, 0x28, 0x6b, 3, 0, 0x31, 0x51, 0x30, // imprime
+  ];
+}
 
 /** Documento para a bobina. `linhas()` serve para conferir (testes); `bytes()` vai para a impressora. */
 export class Bobina {
-  private readonly itens: Linha[] = [];
+  private readonly itens: ItemBobina[] = [];
   constructor(readonly o: OpcoesBobina) {}
 
   private largura(e: Estilo) {
@@ -131,18 +150,27 @@ export class Bobina {
     this.itens.push({ texto: '-'.repeat(this.o.colunas), centro: false });
     return this;
   }
+  /** QR Code centralizado (nas `linhas()` aparece como "[QR] texto"). */
+  qr(texto: string): this {
+    this.itens.push({ qr: texto });
+    return this;
+  }
   espaco(n = 1): this {
     for (let i = 0; i < n; i++) this.itens.push({ texto: '', centro: false });
     return this;
   }
 
   linhas(): string[] {
-    return this.itens.map((l) => l.texto);
+    return this.itens.map((l) => ('qr' in l ? `[QR] ${l.qr}` : l.texto));
   }
 
   bytes(): Uint8Array {
     const b: number[] = [...INICIAR, 0x1b, 0x74, this.o.acentos === 'PC850' ? 2 : 0];
     for (const l of this.itens) {
+      if ('qr' in l) {
+        b.push(0x1b, 0x61, 1, ...comandosQr(l.qr), LF);
+        continue;
+      }
       b.push(0x1b, 0x61, l.centro ? 1 : 0, 0x1b, 0x45, l.negrito ? 1 : 0, 0x1d, 0x21, l.grande ? 0x11 : 0x00);
       b.push(...codificar(l.texto, this.o.acentos), LF);
     }
@@ -188,6 +216,38 @@ export function bobinaDoComprovante(c: Comprovante, o: OpcoesBobina, via?: strin
   }
   b.espaco();
   b.centro('Obrigado pela preferência!');
+  return b;
+}
+
+/** DANFE NFC-e simplificado (mesmo conteúdo da FolhaDanfe.tsx, em texto de bobina). */
+export function bobinaDoDanfe(d: Danfe, o: OpcoesBobina): Bobina {
+  const b = new Bobina(o);
+  if (d.aviso) b.centro(d.aviso, { negrito: true });
+  if (d.cancelada) b.centro('NOTA CANCELADA', { negrito: true });
+  d.emitente.forEach((l, i) => b.centro(l, { negrito: i === 0 }));
+  b.centro(d.titulo);
+  b.traco();
+  for (const i of d.itens) {
+    b.esquerda(i.descricao, { negrito: true });
+    b.par(`  ${i.detalhe}`, R(i.valorCentavos));
+  }
+  b.traco();
+  b.par('Qtde. total de itens', String(d.quantidadeItens));
+  b.par('Valor total', R(d.totalProdutosCentavos));
+  if (d.descontoCentavos > 0) b.par('Desconto', `- ${R(d.descontoCentavos)}`);
+  b.par('Valor a pagar', R(d.totalCentavos), { negrito: true });
+  b.par('Forma de pagamento', 'Valor pago');
+  for (const p of d.pagamentos) b.par(p.rotulo, R(p.valorCentavos));
+  if (d.trocoCentavos > 0) b.par('Troco', R(d.trocoCentavos));
+  b.traco();
+  b.centro(d.consulta);
+  b.centro(d.chave);
+  b.traco();
+  b.centro(d.consumidor);
+  b.centro(d.identificacao);
+  if (d.protocolo) b.centro(d.protocolo);
+  if (d.qrCode) b.qr(d.qrCode);
+  if (d.aviso) b.centro(d.aviso, { negrito: true });
   return b;
 }
 

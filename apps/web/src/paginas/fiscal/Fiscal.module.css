@@ -1,0 +1,56 @@
+/* Notas fiscais (NFC-e, doc 31). Variáveis de estilos/tokens.css. */
+.pagina { display: grid; gap: var(--esp-4); min-width: 0; }
+.pagina :global(.cabecalho-pagina) { margin-bottom: 0; }
+
+/* Faixa "modo de teste": sempre visível nas telas fiscais enquanto o emissor for o simulado. */
+.faixaTeste {
+  display: flex; gap: var(--esp-3); align-items: flex-start;
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid var(--cor-manga-borda); border-radius: var(--raio-m);
+  background: var(--cor-manga-clara); color: var(--cor-manga-tinta);
+}
+.faixaTeste strong { color: var(--cor-tinta-titulo); }
+.faixaTeste p { margin: 0; }
+
+.barra { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--esp-3); }
+.contagens { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
+.chave { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: var(--texto-pp); word-break: break-all; }
+.mensagem { display: block; color: var(--cor-tinta-suave); font-size: var(--texto-pp); }
+.acoes { display: flex; flex-wrap: wrap; gap: var(--esp-2); justify-content: flex-end; }
+
+/* checklist da configuração */
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-3); }
+.checklist li { display: grid; grid-template-columns: 1.5rem 1fr; gap: var(--esp-2); align-items: start; }
+.checklist p { margin: 0; }
+.ok { color: var(--cor-ok); }
+.falta { color: var(--cor-tomate); }
+.dica { color: var(--cor-tinta-suave); font-size: var(--texto-pp); }
+.listaProdutos { margin: var(--esp-2) 0 0; padding-left: 1.25rem; color: var(--cor-tinta-suave); font-size: var(--texto-pp); }
+
+.gradeFiscal { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--esp-3); align-items: start; }
+.categoria { padding: var(--esp-3) 0; border-top: 1px solid var(--cor-linha); }
+.categoria:first-child { border-top: 0; padding-top: 0; }
+.categoria h3 { margin: 0 0 var(--esp-2); font-size: var(--texto-p); }
+
+.painelProduto { margin-top: var(--esp-4); }
+.qrTela { width: 9rem; height: 9rem; }
+
+/* ---------- impressão (DANFE pela impressora do Windows) ---------- */
+.impressao { display: none; }
+@media print {
+  .pagina > :not(.impressao) { display: none !important; }
+  .impressao { display: block; }
+}
+.danfe { width: 72mm; color: #000; background: #fff; font-family: 'Courier New', monospace; font-size: 9.5pt; line-height: 1.25; }
+.danfe p { margin: 0 0 1.5mm; }
+.danfe hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
+.danfeEmpresa { font-size: 12pt; font-weight: 700; text-align: center; }
+.danfeCentro { text-align: center; }
+.danfeAviso { text-align: center; font-weight: 700; border: 1px solid #000; padding: 1mm; }
+.danfeItens { list-style: none; margin: 0; padding: 0; }
+.danfeItens li { margin-bottom: 1.5mm; }
+.danfeNome { display: block; font-weight: 700; }
+.danfeLinha { display: flex; justify-content: space-between; gap: 2mm; }
+.danfeTotal { font-size: 11pt; font-weight: 700; }
+.danfeChave { font-size: 8.5pt; word-break: break-all; }
+.danfeQr { display: block; width: 38mm; height: 38mm; margin: 2mm auto; }
