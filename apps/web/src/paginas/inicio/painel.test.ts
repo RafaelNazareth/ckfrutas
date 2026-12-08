@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fatiasPorForma, produtosEmAlerta, resumoFiado, ticketMedio } from './painel.ts';
+import { contarParaRepor, fatiasPorForma, produtosEmAlerta, resumoFiado, ticketMedio } from './painel.ts';
 
 const saldo = (nome: string, saldoCentavos: number) => ({
   clienteId: nome,
@@ -28,6 +28,17 @@ describe('produtosEmAlerta', () => {
   it('pega ativos zerados, negativos ou marcados esgotados; negativos primeiro', () => {
     const r = produtosEmAlerta([p('ok', 5000), p('zero', 0), p('neg', -1000), p('marcado', 3000, true), p('inativo', 0, false, false)]);
     expect(r.map((x) => x.nome)).toEqual(['neg', 'zero', 'marcado']);
+  });
+
+  it('inclui quem está no estoque mínimo ou abaixo e conta os que precisam repor', () => {
+    const lista = [
+      { ...p('acima', 9000), estoqueMinimoMilesimos: 5000 },
+      { ...p('repor', 4000), estoqueMinimoMilesimos: 5000 },
+      { ...p('semMinimo', 4000), estoqueMinimoMilesimos: null },
+      { ...p('inativo', 1000, false, false), estoqueMinimoMilesimos: 5000 },
+    ];
+    expect(produtosEmAlerta(lista).map((x) => x.nome)).toEqual(['repor']);
+    expect(contarParaRepor(lista)).toBe(1);
   });
 });
 

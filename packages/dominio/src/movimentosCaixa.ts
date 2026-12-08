@@ -32,6 +32,8 @@ export interface EntradaGaveta {
   vendasDinheiroCentavos: Centavos;
   /** Recebimentos de fiado em dinheiro nesta gaveta (hoje a API não informa: ver comentário do arquivo). */
   recebimentosFiadoDinheiroCentavos?: Centavos;
+  /** Dinheiro devolvido a clientes (devolução parcial, Q-015) saindo desta gaveta. */
+  devolucoesDinheiroCentavos?: Centavos;
   movimentos: readonly MovimentoCaixa[];
 }
 
@@ -41,7 +43,9 @@ export interface ResumoGaveta {
   recebimentosFiadoDinheiroCentavos: Centavos;
   suprimentosCentavos: Centavos;
   sangriasCentavos: Centavos;
-  /** fundo + vendas em dinheiro + recebimentos de fiado + suprimentos − sangrias. */
+  /** Devoluções pagas em dinheiro por esta gaveta (opcional no tipo; calcularGaveta sempre preenche). */
+  devolucoesDinheiroCentavos?: Centavos;
+  /** fundo + vendas em dinheiro + recebimentos de fiado + suprimentos − sangrias − devoluções em dinheiro. */
   esperadoCentavos: Centavos;
 }
 
@@ -96,6 +100,8 @@ export function calcularGaveta(e: EntradaGaveta): ResumoGaveta {
   exigirCentavos(e.vendasDinheiroCentavos, 'dinheiro das vendas');
   const fiado = e.recebimentosFiadoDinheiroCentavos ?? 0;
   exigirCentavos(fiado, 'recebimentos de fiado em dinheiro');
+  const devolucoes = e.devolucoesDinheiroCentavos ?? 0;
+  exigirCentavos(devolucoes, 'devoluções em dinheiro');
   let suprimentos = 0;
   let sangrias = 0;
   for (const m of e.movimentos) {
@@ -109,7 +115,8 @@ export function calcularGaveta(e: EntradaGaveta): ResumoGaveta {
     recebimentosFiadoDinheiroCentavos: fiado,
     suprimentosCentavos: suprimentos,
     sangriasCentavos: sangrias,
-    esperadoCentavos: e.fundoCentavos + e.vendasDinheiroCentavos + fiado + suprimentos - sangrias,
+    devolucoesDinheiroCentavos: devolucoes,
+    esperadoCentavos: e.fundoCentavos + e.vendasDinheiroCentavos + fiado + suprimentos - sangrias - devolucoes,
   };
 }
 

@@ -1,6 +1,7 @@
-import { ErroValorInvalido, formatarReais, parseReais, type Centavos } from './dinheiro.ts';
+import { ErroValorInvalido, formatarReais, parseQuantidade, parseReais, type Centavos, type Milesimos } from './dinheiro.ts';
 import { CODIGO_CURTO_MAX, eanValido } from './codigos.ts';
-import { UNIDADES, type Unidade } from './unidades.ts';
+import { UNIDADES, descreverQuantidade, type Unidade } from './unidades.ts';
+import { validarEstoqueMinimo } from './estoque.ts';
 import type { DataLocal } from './datas.ts';
 
 /**
@@ -419,7 +420,8 @@ type CampoProduto =
   | 'categoria'
   | 'codigosBarras'
   | 'vendidoOnline'
-  | 'descricaoSite';
+  | 'descricaoSite'
+  | 'estoqueMinimo';
 
 const COLUNAS_PRODUTO: DefColuna<CampoProduto>[] = [
   { campo: 'codigoCurto', titulo: 'Código', obrigatoria: false, sinonimos: ['codigo', 'cod', 'codigo curto', 'codigo do livrinho', 'codigo livrinho', 'cod livrinho', 'plu', 'n', 'no', 'num', 'numero'] },
@@ -431,6 +433,8 @@ const COLUNAS_PRODUTO: DefColuna<CampoProduto>[] = [
   { campo: 'codigosBarras', titulo: 'Código de barras', obrigatoria: false, sinonimos: ['codigo de barras', 'codigo barras', 'cod barras', 'cod de barras', 'barras', 'ean', 'gtin', 'codigos de barras'] },
   { campo: 'vendidoOnline', titulo: 'Vender no site', obrigatoria: false, sinonimos: ['vender no site', 'no site', 'site', 'online', 'vende online', 'vender online', 'loja virtual', 'vende no site'] },
   { campo: 'descricaoSite', titulo: 'Descrição no site', obrigatoria: false, sinonimos: ['descricao no site', 'descricao site', 'descricao para o site', 'texto do site'] },
+  // Fase 2: coluna opcional (fora da planilha modelo). Vazio = não mexe no mínimo de quem já existe.
+  { campo: 'estoqueMinimo', titulo: 'Estoque mínimo', obrigatoria: false, sinonimos: ['estoque minimo', 'minimo', 'estoque min', 'qtd minima', 'quantidade minima', 'minimo em estoque'] },
 ];
 
 /** O que o sistema já tem (GET /api/produtos?incluirInativos=true). */
@@ -443,6 +447,7 @@ export interface ProdutoExistente {
   precoAtacadoCentavos: Centavos | null;
   ativo: boolean;
   categoriaNome?: string | null;
+  estoqueMinimoMilesimos?: Milesimos | null;
 }
 
 export interface ProdutoImportado {
@@ -458,11 +463,13 @@ export interface ProdutoImportado {
   codigosBarras: string[];
   vendidoOnline: boolean | null;
   descricaoSite: string | null;
+  /** null = coluna vazia ou ausente (não mexe no mínimo de quem já existe). */
+  estoqueMinimoMilesimos: Milesimos | null;
 }
 
 export interface ItemPreviaProduto extends ItemPrevia<ProdutoImportado, { id: string; codigoCurto: number; nome: string; ativo: boolean }> {
-  /** Só em ATUALIZAR: campos para o PATCH (só preços; o resto do cadastro não muda pela planilha). */
-  atualizar: { precoCentavos?: Centavos; precoAtacadoCentavos?: Centavos } | null;
+  /** Só em ATUALIZAR: campos para o PATCH (preços e estoque mínimo; o resto do cadastro não muda pela planilha). */
+  atualizar: { precoCentavos?: Centavos; precoAtacadoCentavos?: Centavos; estoqueMinimoMilesimos?: Milesimos } | null;
 }
 
 /** Preço acima disso ganha aviso ("8.990" pode ser 8,99 digitado errado). */
@@ -555,6 +562,17 @@ export function analisarPlanilhaProdutos(texto: string, existentes: readonly Pro
     const codigosBarras = tentar(erros, () => lerCodigosBarras(cel('codigosBarras'), avisos)) ?? [];
     const vendidoOnline = tentar(erros, () => lerSimNao(cel('vendidoOnline'))) ?? null;
     const descricaoSite = tentar(erros, () => textoOpcional(cel('descricaoSite'), 1000, 'Descrição no site')) ?? null;
+    const minimoTexto = cel('estoqueMinimo').replace(/\s+/g, '');
+    const minimoLido: Milesimos | null | undefined =
+      minimoTexto === ''
+        ? null
+        : tentar(erros, () => {
+            try {
+              return parseQuantidade(minimoTexto);
+            } catch {
+              throw new ErroValorInvalido(`Estoque mínimo inválido ("${minimoTexto}"): use um número, ex.: 5 ou 2,500`);
+            }
+          });
 
     if (codigoInformado != null && preco !== undefined && EXEMPLOS_PRODUTO_CHAVES.has(chaveExemploProduto(codigoInformado, nome, preco))) {
       erros.unshift('Esta é uma linha de exemplo da planilha modelo. Apague-a ou troque pelos seus produtos.');
@@ -596,7 +614,14 @@ export function analisarPlanilhaProdutos(texto: string, existentes: readonly Pro
       existente = porNome.get(chaveNome);
     }
 
-    if (erros.length || unidade === undefined || preco === undefined || precoAtacado === undefined) continue;
+    // O mínimo vale para a unidade do cadastro (a importação não troca a unidade de quem já existe).
+    const unidadeDoMinimo = existente && Object.hasOwn(UNIDADES, existente.unidade) ? (existente.unidade as Unidade) : unidade;
+    const estoqueMinimo =
+      minimoLido === null || minimoLido === undefined || unidadeDoMinimo === undefined
+        ? minimoLido
+        : tentar(erros, () => validarEstoqueMinimo(unidadeDoMinimo, minimoLido));
+
+    if (erros.length || unidade === undefined || preco === undefined || precoAtacado === undefined || estoqueMinimo === undefined) continue;
 
     if (existente) {
       item.existente = { id: existente.id, codigoCurto: existente.codigoCurto, nome: existente.nome, ativo: existente.ativo };
@@ -609,6 +634,12 @@ export function analisarPlanilhaProdutos(texto: string, existentes: readonly Pro
         atualizar.precoAtacadoCentavos = precoAtacado;
         const antes = existente.precoAtacadoCentavos === null ? '—' : formatarReais(existente.precoAtacadoCentavos);
         mudancas.push(`Preço atacado: ${antes} → ${formatarReais(precoAtacado)}`);
+      }
+      if (estoqueMinimo !== null && estoqueMinimo !== (existente.estoqueMinimoMilesimos ?? null)) {
+        atualizar.estoqueMinimoMilesimos = estoqueMinimo;
+        const q = (m: Milesimos) => descreverQuantidade(existente.unidade as Unidade, m);
+        const antes = existente.estoqueMinimoMilesimos == null || !Object.hasOwn(UNIDADES, existente.unidade) ? '—' : q(existente.estoqueMinimoMilesimos);
+        mudancas.push(`Estoque mínimo: ${antes} → ${Object.hasOwn(UNIDADES, existente.unidade) ? q(estoqueMinimo) : estoqueMinimo}`);
       }
       if (unidade !== existente.unidade) {
         const rotulo = (u: string) => (Object.hasOwn(UNIDADES, u) ? UNIDADES[u as Unidade].rotulo : u);
@@ -652,6 +683,7 @@ export function analisarPlanilhaProdutos(texto: string, existentes: readonly Pro
       codigosBarras,
       vendidoOnline,
       descricaoSite,
+      estoqueMinimoMilesimos: estoqueMinimo,
     };
     item.nivel = nivelDe(erros, avisos);
   }

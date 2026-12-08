@@ -49,6 +49,15 @@
 .pagamentos li { display: flex; justify-content: space-between; gap: var(--esp-2); padding: 0.625rem var(--esp-3); background: var(--cor-superficie-2); }
 .pagamentos li + li { border-top: 1px solid var(--cor-linha); }
 
+/* Devolução parcial de itens (Q-015). */
+.devolucaoItens { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-3); }
+.devolucaoItem { display: grid; grid-template-columns: 1fr minmax(9rem, 12rem); gap: var(--esp-3); align-items: end; padding-bottom: var(--esp-3); border-bottom: 1px solid var(--cor-linha); }
+.devolucaoTotal { margin: 0; }
+.devolucoes { list-style: none; margin: 0; padding: 0; border: 1px solid var(--cor-linha); border-radius: var(--raio-m); overflow: hidden; }
+.devolucoes li { display: grid; gap: var(--esp-1); padding: 0.625rem var(--esp-3); background: var(--cor-superficie-2); font-size: var(--texto-p); }
+.devolucoes li + li { border-top: 1px solid var(--cor-linha); }
+.devolucaoLinha { display: flex; justify-content: space-between; gap: var(--esp-2); }
+
 .soImpressao { display: none; }
 .tituloImpressao { font-size: var(--texto-g); }
 

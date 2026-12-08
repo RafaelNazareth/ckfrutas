@@ -23,6 +23,7 @@ const COLUNAS: ColunaModelo[] = [
   { nome: 'Código de barras', explicacao: 'Só para produto de fábrica (EAN de 8 ou 13 números). Formate a coluna como Texto no Excel.' },
   { nome: 'Vender no site', explicacao: 'sim ou não (vazio = não aparece no site).' },
   { nome: 'Descrição no site', explicacao: 'Opcional. Texto curto que aparece na loja virtual.' },
+  { nome: 'Estoque mínimo', explicacao: 'Opcional (acrescente a coluna se quiser). Abaixo disso o produto aparece em "Repor". Ex.: 5 ou 2,500 kg.' },
 ];
 
 export function ImportarProdutos() {
@@ -68,6 +69,7 @@ export function ImportarProdutos() {
       vendidoOnline: d.vendidoOnline ?? undefined,
       codigosBarras: d.codigosBarras.length ? d.codigosBarras : undefined,
       descricaoSite: d.descricaoSite ?? undefined,
+      estoqueMinimoMilesimos: d.estoqueMinimoMilesimos ?? undefined,
     });
     return `Cadastrado com o código ${d.codigoCurto}`;
   }

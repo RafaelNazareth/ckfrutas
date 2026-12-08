@@ -38,6 +38,8 @@ export const ACOES = {
   'caixa.movimentar': { perfis: ['ADMIN', 'OPERADOR'], pendente: true, descricao: 'Abrir o caixa, fazer sangria e suprimento' },
   // PROVISÓRIO: doc 19 item 4 — quem fecha o caixa e se a diferença bloqueia (doc 24).
   'caixa.fechar': { perfis: ['ADMIN', 'OPERADOR'], pendente: true, descricao: 'Fechar o caixa e conferir o dinheiro da gaveta' },
+  // PROVISÓRIO: Q-015 — devolução parcial no balcão (prazo, quem pode e como devolve o dinheiro ainda sem resposta).
+  'venda.devolver': { perfis: ['ADMIN'], pendente: true, descricao: 'Devolver itens de venda concluída' },
 } as const satisfies Record<string, RegraAcao>;
 
 export type Acao = keyof typeof ACOES;

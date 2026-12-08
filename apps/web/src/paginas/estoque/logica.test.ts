@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   aplicarFiltro,
+  contarAbaixoDoMinimo,
   corpoAjuste,
   custoUnitario,
   errosDaApiParaForm,
@@ -49,6 +50,18 @@ describe('situação e filtros', () => {
     expect(aplicarFiltro(todos, 'ATENCAO').map((p) => p.id)).toEqual(['p1', 'p3']);
     expect(aplicarFiltro(todos, 'ESGOTADOS').map((p) => p.id)).toEqual(['p3']);
     expect(aplicarFiltro(todos, 'TODOS')).toHaveLength(3);
+  });
+
+  it('abaixo do mínimo: saldo <= mínimo, o mais longe do mínimo primeiro; sem mínimo fica fora', () => {
+    const lista = [
+      { id: 'a', saldoMilesimos: 10_000, esgotadoManual: false, estoqueMinimoMilesimos: 5000 },
+      { id: 'b', saldoMilesimos: 4000, esgotadoManual: false, estoqueMinimoMilesimos: 5000 },
+      { id: 'c', saldoMilesimos: 0, esgotadoManual: false, estoqueMinimoMilesimos: 10_000 },
+      { id: 'd', saldoMilesimos: 0, esgotadoManual: false, estoqueMinimoMilesimos: null },
+      { id: 'e', saldoMilesimos: 0, esgotadoManual: false },
+    ];
+    expect(aplicarFiltro(lista, 'MINIMO').map((p) => p.id)).toEqual(['c', 'b']);
+    expect(contarAbaixoDoMinimo(lista)).toBe(2);
   });
 });
 

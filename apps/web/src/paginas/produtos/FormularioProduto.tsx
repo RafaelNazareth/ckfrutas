@@ -17,6 +17,7 @@ import {
   CabecalhoPagina,
   Campo,
   CampoDinheiro,
+  CampoQuantidade,
   Carregando,
   FotoProduto,
   Selecao,
@@ -149,6 +150,7 @@ function Resumo({ produto, aoMudar }: { produto: Produto; aoMudar: (p: Produto) 
               <span className="selo selo--ok">Disponível</span>
             )}
             {produto.vendidoOnline && produto.ativo && <span className="selo">No site</span>}
+            {produto.ativo && produto.abaixoDoMinimo && <span className="selo selo--alerta">Repor</span>}
           </span>
         </div>
       </div>
@@ -206,6 +208,12 @@ function Ficha({ produto: p }: { produto: Produto }) {
         <div>
           <dt>Categoria</dt>
           <dd>{p.categoriaNome ?? 'Sem categoria'}</dd>
+        </div>
+        <div>
+          <dt>Estoque mínimo</dt>
+          <dd className="numero">
+            {p.estoqueMinimoMilesimos == null ? 'Sem mínimo' : formatarQuantidade(p.estoqueMinimoMilesimos, p.unidade)}
+          </dd>
         </div>
         <div>
           <dt>Códigos de fábrica</dt>
@@ -416,6 +424,25 @@ function Formulario({
                 aoMudar={(v) => mudar('precoAtacadoCentavos', v)}
                 erro={erros.precoAtacadoCentavos}
                 dica="Deixe vazio se for o mesmo do varejo"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section className={e.secaoForm} aria-label="Estoque mínimo">
+          <header className={e.secaoCabecalho}>
+            <h2>Estoque mínimo</h2>
+            <p>Quando o saldo chegar nesse número, o produto aparece em “Repor”.</p>
+          </header>
+          <div className={e.secaoCampos}>
+            <div className={`formulario__linha ${e.linhaTopo}`}>
+              <CampoQuantidade
+                rotulo="Estoque mínimo"
+                unidade={form.unidade}
+                valor={form.estoqueMinimoMilesimos}
+                aoMudar={(v) => mudar('estoqueMinimoMilesimos', v)}
+                erro={erros.estoqueMinimoMilesimos}
+                dica="Deixe vazio para não avisar"
               />
             </div>
           </div>

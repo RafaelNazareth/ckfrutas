@@ -46,8 +46,15 @@ describe('calcularGaveta (dinheiro esperado na gaveta)', () => {
       recebimentosFiadoDinheiroCentavos: 0,
       suprimentosCentavos: 5000,
       sangriasCentavos: 21000,
+      devolucoesDinheiroCentavos: 0,
       esperadoCentavos: 19000,
     });
+  });
+
+  it('devolução em dinheiro (Q-015) sai da gaveta', () => {
+    const r = calcularGaveta({ fundoCentavos: 5000, vendasDinheiroCentavos: 3000, devolucoesDinheiroCentavos: 1200, movimentos: [] });
+    expect(r.devolucoesDinheiroCentavos).toBe(1200);
+    expect(r.esperadoCentavos).toBe(6800);
   });
 
   it('recebimento de fiado em dinheiro entra quando informado', () => {

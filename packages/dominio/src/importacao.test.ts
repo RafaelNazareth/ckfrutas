@@ -183,8 +183,29 @@ describe('analisarPlanilhaProdutos', () => {
       codigosBarras: [],
       vendidoOnline: null,
       descricaoSite: null,
+      estoqueMinimoMilesimos: null,
     });
     expect(p.totais).toEqual({ criar: 1, atualizar: 0, igual: 0, erro: 0, aviso: 0 });
+  });
+
+  it('coluna opcional "Estoque mínimo": cria com o mínimo, atualiza quem já existe e valida pela unidade', () => {
+    const csv = (corpo: string) => `Código;Produto;Como vende;Preço;Estoque mínimo\n${corpo}`;
+    const novo = analisarPlanilhaProdutos(csv('12;Maçã Fuji;kg;9,99;2,5'), []).itens[0]!;
+    expect(novo.dados?.estoqueMinimoMilesimos).toBe(2500);
+
+    const atual = analisarPlanilhaProdutos(csv('7;Morango;bandeja;12,00;10'), existentes).itens[0]!;
+    expect(atual.acao).toBe('ATUALIZAR');
+    expect(atual.atualizar).toEqual({ estoqueMinimoMilesimos: 10_000 });
+    expect(atual.mudancas).toEqual(['Estoque mínimo: — → 10 bdj']);
+
+    const vazio = analisarPlanilhaProdutos(csv('7;Morango;bandeja;12,00;'), existentes).itens[0]!;
+    expect(vazio.acao).toBe('IGUAL');
+
+    const quebrado = analisarPlanilhaProdutos(csv('7;Morango;bandeja;12,00;1,5'), existentes).itens[0]!;
+    expect(quebrado.acao).toBe('ERRO');
+    expect(quebrado.erros.join(' ')).toMatch(/inteiro/);
+    const texto = analisarPlanilhaProdutos(csv('7;Morango;bandeja;12,00;muito'), existentes).itens[0]!;
+    expect(texto.erros.join(' ')).toMatch(/Estoque mínimo inválido/);
   });
 
   it('mesmo código e mesmo nome do sistema → atualizar preço (mostra o que muda)', () => {

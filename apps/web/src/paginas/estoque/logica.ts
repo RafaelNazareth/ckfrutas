@@ -2,7 +2,7 @@
  * Regras de tela do estoque (puras, testadas em logica.test.ts).
  * Quantidade em milésimos (1 kg = 1000, 1 un = 1000); dinheiro em centavos.
  */
-import { UNIDADES, type TipoMovimentacao, type Unidade } from '@frutas/dominio';
+import { abaixoDoMinimo, listaReposicao, UNIDADES, type TipoMovimentacao, type Unidade } from '@frutas/dominio';
 import { formatarQuantidade } from '../../formatos.ts';
 
 // ---------- tipos da API (apps/api/src/rotas/estoque.ts) ----------
@@ -84,16 +84,28 @@ export function situacaoSaldo(saldoMilesimos: number): SituacaoSaldo {
   return 'OK';
 }
 
-export type FiltroEstoque = 'TODOS' | 'ATENCAO' | 'ESGOTADOS';
+export type FiltroEstoque = 'TODOS' | 'ATENCAO' | 'ESGOTADOS' | 'MINIMO';
 
-/** ATENCAO = saldo zerado ou negativo; ESGOTADOS = marcados como esgotado à mão. */
-export function aplicarFiltro<T extends Pick<ProdutoResumo, 'saldoMilesimos' | 'esgotadoManual'>>(
-  produtos: readonly T[],
-  filtro: FiltroEstoque,
-): T[] {
+/**
+ * ATENCAO = saldo zerado ou negativo; ESGOTADOS = marcados como esgotado à mão;
+ * MINIMO = saldo igual ou abaixo do estoque mínimo (regra do dominio), o mais longe do mínimo primeiro.
+ */
+export function aplicarFiltro<
+  T extends Pick<ProdutoResumo, 'saldoMilesimos' | 'esgotadoManual'> & { estoqueMinimoMilesimos?: number | null },
+>(produtos: readonly T[], filtro: FiltroEstoque): T[] {
   if (filtro === 'ATENCAO') return produtos.filter((p) => p.saldoMilesimos <= 0);
   if (filtro === 'ESGOTADOS') return produtos.filter((p) => p.esgotadoManual);
+  if (filtro === 'MINIMO') {
+    return listaReposicao(produtos.map((p) => ({ p, ativo: true, saldoMilesimos: p.saldoMilesimos, estoqueMinimoMilesimos: p.estoqueMinimoMilesimos ?? null }))).map(
+      (x) => x.p,
+    );
+  }
   return [...produtos];
+}
+
+/** Quantos produtos estão no mínimo ou abaixo (para o indicador e o painel). */
+export function contarAbaixoDoMinimo(produtos: readonly { saldoMilesimos: number; estoqueMinimoMilesimos?: number | null }[]): number {
+  return produtos.filter((p) => abaixoDoMinimo(p.saldoMilesimos, p.estoqueMinimoMilesimos)).length;
 }
 
 // ---------- histórico ----------

@@ -1,4 +1,5 @@
 import { ErroValorInvalido, type Milesimos } from './dinheiro.ts';
+import { UNIDADES, type Unidade } from './unidades.ts';
 
 /**
  * Estoque como livro de movimentações (RN-EST-02). Quantidades em milésimos.
@@ -60,4 +61,46 @@ export function situacaoNoSite(params: {
   if (!params.vendidoOnline || params.esgotadoManual) return { disponivel: 0, rotulo: 'ESGOTADO' };
   const disponivel = Math.max(0, params.saldo - params.reservado - params.margemSeguranca);
   return { disponivel, rotulo: disponivel > 0 ? 'DISPONIVEL' : 'ESGOTADO' };
+}
+
+// ---------------------------------------------------------------- estoque mínimo (Fase 2)
+
+/**
+ * Estoque mínimo por produto: abaixo dele (ou igual), o produto entra na lista de reposição e no alerta do painel.
+ * null = sem mínimo (não alerta). Quem define é a ADMIN no cadastro do produto (produto.editar).
+ * Regra: saldo <= mínimo → repor (mínimo 0 = alerta só quando zerar ou ficar negativo).
+ */
+export function abaixoDoMinimo(saldo: Milesimos, minimo: Milesimos | null | undefined): boolean {
+  return minimo !== null && minimo !== undefined && saldo <= minimo;
+}
+
+/** Quanto falta para o saldo voltar ao mínimo (0 se já está acima ou sem mínimo). */
+export function faltaParaMinimo(saldo: Milesimos, minimo: Milesimos | null | undefined): Milesimos {
+  if (minimo === null || minimo === undefined) return 0;
+  return Math.max(0, minimo - saldo);
+}
+
+/** Valida o mínimo pela unidade do produto: inteiro ≥ 0; kg aceita gramas, os demais só número inteiro. */
+export function validarEstoqueMinimo(unidade: Unidade, minimo: Milesimos | null | undefined): Milesimos | null {
+  if (minimo === null || minimo === undefined) return null;
+  if (!Number.isSafeInteger(minimo) || minimo < 0) {
+    throw new ErroValorInvalido('o estoque mínimo deve ser zero ou mais');
+  }
+  if (!UNIDADES[unidade].fracionavel && minimo % 1000 !== 0) {
+    throw new ErroValorInvalido(`o estoque mínimo de "${UNIDADES[unidade].rotulo}" deve ser um número inteiro`);
+  }
+  return minimo;
+}
+
+/** Produtos ativos com saldo <= mínimo, os mais longe do mínimo primeiro (depois, menor saldo). */
+export function listaReposicao<T extends { ativo: boolean; saldoMilesimos: Milesimos; estoqueMinimoMilesimos: Milesimos | null }>(
+  produtos: readonly T[],
+): T[] {
+  return produtos
+    .filter((p) => p.ativo && abaixoDoMinimo(p.saldoMilesimos, p.estoqueMinimoMilesimos))
+    .sort(
+      (a, b) =>
+        faltaParaMinimo(b.saldoMilesimos, b.estoqueMinimoMilesimos) - faltaParaMinimo(a.saldoMilesimos, a.estoqueMinimoMilesimos) ||
+        a.saldoMilesimos - b.saldoMilesimos,
+    );
 }

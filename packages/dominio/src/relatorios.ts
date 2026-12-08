@@ -191,7 +191,8 @@ export function agregarProdutos(linhas: readonly LinhaProdutoVendido[], canal?: 
     p.porCanal[l.canal].quantidadeMilesimos += l.quantidadeMilesimos;
     p.porCanal[l.canal].valorCentavos += l.valorCentavos;
   }
-  return [...mapa.values()].filter((p) => p.quantidadeMilesimos > 0 || p.valorCentavos > 0);
+  // Diferente de zero: devolução (Q-015) num período sem a venda aparece negativa, em vez de sumir.
+  return [...mapa.values()].filter((p) => p.quantidadeMilesimos !== 0 || p.valorCentavos !== 0);
 }
 
 export const ORDENS_PRODUTOS = ['valor', 'quantidade', 'nome'] as const;
