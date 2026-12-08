@@ -22,17 +22,22 @@ import { Permissoes } from './permissoes.ts';
 import { gatewayPorNome, type GatewayPagamento } from './pagamento/gateway.ts';
 import { rotasAviseMe } from './rotas/aviseMe.ts';
 import { rotasDespesas } from './rotas/despesas.ts';
+import { rotasFiscal } from './rotas/fiscal.ts';
+import { emissorPorNome, type EmissorFiscal } from './fiscal/emissor.ts';
 
 export interface OpcoesApp {
   banco: Banco;
   logger?: FastifyServerOptions['logger'];
   /** Gateway de pagamento; ausente = escolhido por PAGAMENTO_GATEWAY (padrão 'simulado'; desconhecido = erro). */
   gateway?: GatewayPagamento;
+  /** Emissor de NFC-e; ausente = escolhido por FISCAL_EMISSOR (padrão 'teste' = nota simulada; desconhecido = erro). */
+  emissorFiscal?: EmissorFiscal;
 }
 
-export async function criarApp({ banco, logger = false, gateway }: OpcoesApp): Promise<FastifyInstance> {
+export async function criarApp({ banco, logger = false, gateway, emissorFiscal }: OpcoesApp): Promise<FastifyInstance> {
   // Antes de tudo: PAGAMENTO_GATEWAY inválido derruba a subida com mensagem clara.
   const gatewayEscolhido = gateway ?? gatewayPorNome(process.env.PAGAMENTO_GATEWAY);
+  const emissorEscolhido = emissorFiscal ?? emissorPorNome(process.env.FISCAL_EMISSOR);
   // Atrás do Caddy (deploy/), o IP real do cliente vem no X-Forwarded-For: confiar em 1 salto (o proxy).
   // Sem proxy, NÃO confiar (qualquer um poderia forjar o cabeçalho e escapar do freio de senha).
   const confiarProxy = process.env.CONFIAR_PROXY === 'sim' ? (_endereco: string, salto: number) => salto < 1 : false;
@@ -43,6 +48,7 @@ export async function criarApp({ banco, logger = false, gateway }: OpcoesApp): P
   await permissoes.carregar(banco);
   app.decorate('permissoes', permissoes);
   app.decorate('gateway', gatewayEscolhido);
+  app.decorate('emissorFiscal', emissorEscolhido);
   app.decorateRequest('usuario', null);
   app.decorateRequest('ajustesPermissao', null);
 
@@ -136,6 +142,7 @@ export async function criarApp({ banco, logger = false, gateway }: OpcoesApp): P
   await app.register(rotasCupons);
   await app.register(rotasAviseMe);
   await app.register(rotasDespesas);
+  await app.register(rotasFiscal);
 
   return app;
 }

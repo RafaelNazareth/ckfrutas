@@ -23,6 +23,7 @@ import { PaginaConfiguracoes } from './paginas/configuracoes/index.tsx';
 import { PaginaCupons } from './paginas/cupons/index.tsx';
 import { PaginaAviseMe } from './paginas/avise-me/index.tsx';
 import { PaginaDespesas } from './paginas/despesas/index.tsx';
+import { PaginaConfiguracaoFiscal, PaginaNotasFiscais } from './paginas/fiscal/index.tsx';
 
 export function Rotas() {
   return (
@@ -69,6 +70,9 @@ export function Rotas() {
 
           <Route path="avise-me" element={<ExigirPermissao acao="pedido.gerenciar"><PaginaAviseMe /></ExigirPermissao>} />
           <Route path="despesas" element={<ExigirPermissao acao="consulta.relatorios"><PaginaDespesas /></ExigirPermissao>} />
+
+          <Route path="notas" element={<ExigirPermissao acao="fiscal.consultar"><PaginaNotasFiscais /></ExigirPermissao>} />
+          <Route path="notas/configuracao" element={<ExigirPermissao acao="fiscal.configurar"><PaginaConfiguracaoFiscal /></ExigirPermissao>} />
 
           <Route path="*" element={<EmConstrucao titulo="Página não encontrada" voltarPara="/" descricao="Confira o endereço ou use o menu." />} />
         </Route>

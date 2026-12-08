@@ -338,3 +338,25 @@ DOMINIO_SISTEMA=http://localhost:8461 DOMINIO_LOJA=http://127.0.0.1:8462 API_UPS
 RAIZ_SISTEMA=apps/web/dist RAIZ_LOJA=apps/loja/dist ACME_EMAIL=ti@exemplo.com.br \
 caddy run --config deploy/Caddyfile --adapter caddyfile
 ```
+
+---
+
+## 14. Nota fiscal (NFC-e) — hoje em MODO DE TESTE
+
+Sem nada configurado, a API sobe com `FISCAL_EMISSOR=teste`: o caixa e a retaguarda emitem **notas simuladas, SEM VALOR FISCAL** (chave fictícia, QR com o aviso, nada vai à SEFAZ). Checklist do que falta e perguntas para o contador: tela **Notas fiscais › Configuração fiscal** e doc 31.
+
+**Segredos ficam só no servidor (nunca no banco nem no git):**
+
+| Variável | Para quê |
+|---|---|
+| `FISCAL_EMISSOR` | `teste` (padrão). Valor desconhecido impede a API de subir. Provedor real só depois de implementado (`apps/api/src/fiscal/emissor.ts` e o esqueleto `provedorApi.ts`). |
+| `FISCAL_CSC` | O **código** CSC gerado no site da SEFAZ-SP. O **identificador** do CSC (não é segredo) vai na tela Configuração fiscal. |
+| `FISCAL_CERTIFICADO_ARQUIVO` / `FISCAL_CERTIFICADO_SENHA` | Caminho do certificado A1 (`.pfx`) **dentro do container** e a senha, se o provedor pedir o arquivo pelo nosso servidor. |
+| `FISCAL_CERTIFICADO_NO_PROVEDOR` | `sim` quando o A1 foi enviado direto no painel do provedor (o mais comum com Focus NFe/PlugNotas/NFE.io). |
+| `FISCAL_PROVEDOR_TOKEN` | Token da API do provedor (quando existir). |
+
+O container da API é só leitura: o `.pfx` entra por volume **somente leitura**, ex. no `docker-compose.yml`, serviço `api`:
+`volumes: ["./segredos/certificado-a1.pfx:/run/segredos/certificado-a1.pfx:ro"]` e `FISCAL_CERTIFICADO_ARQUIVO=/run/segredos/certificado-a1.pfx`
+(`chmod 600` no arquivo; fora do git; incluir no backup cifrado, não no backup do banco).
+
+Ordem para ligar de verdade: contador responde (CRT, IE, CSOSN/NCM/CFOP) → cadastrar na Configuração fiscal e nos produtos/categorias → contratar provedor e implementar o emissor → `FISCAL_EMISSOR=<provedor>` + segredos → ambiente **Homologação** e testar com o contador → **Produção** (ajustar "Próximo número" se preciso).

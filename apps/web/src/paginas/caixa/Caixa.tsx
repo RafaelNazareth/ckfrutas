@@ -33,6 +33,10 @@ import { JanelaImpressora } from './impressora/JanelaImpressora.tsx';
 import { abrirGavetaSePrecisar, configImpressora, deveAbrirGaveta, imprimirComprovanteDireto, modoImpressoraEfetivo } from './impressora/servico.ts';
 import { RAJADA_VAZIA, SILENCIO_FIM_LEITURA_MS, fimDeLeituraSemEnter, pareceCodigoDeBarras, registrarTecla, teclaVaiParaOCampo, type Rajada } from './leitor.ts';
 import { ImpressaoComprovante } from './ImpressaoComprovante.tsx';
+import { JanelaNotaFiscal } from './JanelaNotaFiscal.tsx';
+import { imprimirDanfeDireto } from './impressora/servico.ts';
+import { montarDanfe, type Danfe } from '../fiscal/danfe.ts';
+import { FolhaDanfe } from '../fiscal/FolhaDanfe.tsx';
 import { JanelaConsultaPreco } from './JanelaConsultaPreco.tsx';
 import { situacaoDoCaixa } from './situacao.ts';
 import { abaValida, fotosParaPreaquecer, montarTeclasRapidas, precoPorUnidade } from './teclasRapidas.ts';
@@ -86,6 +90,9 @@ export function TelaCaixa() {
   const [consultando, setConsultando] = useState(false);
   /** Comprovante da última venda concluída (F8 imprime; vale até a próxima venda). */
   const [comprovante, setComprovante] = useState<Comprovante | null>(null);
+  /** NFC-e (doc 31): janela de emissão e o DANFE da última venda (quando há nota, F8 imprime o DANFE). */
+  const [notaAberta, setNotaAberta] = useState(false);
+  const [danfe, setDanfe] = useState<Danfe | null>(null);
   const [clienteFiado, setClienteFiado] = useState<ClienteCaixa | null>(null);
   const [confirmarCancelar, setConfirmarCancelar] = useState(false);
   const [verSituacao, setVerSituacao] = useState(false);
@@ -121,6 +128,7 @@ export function TelaCaixa() {
     verImpressora ||
     editandoQtd ||
     dandoDesconto ||
+    notaAberta ||
     janelaCaixa !== null;
   // Tirou itens e o desconto ficou maior que a venda: o desconto sai (nunca total negativo).
   useEffect(() => {
@@ -376,6 +384,7 @@ export function TelaCaixa() {
     const venda = await caixa.registrarVenda({ itens, pagamentos, cliente, descontoCentavos: desconto, podeDarDesconto: podeDesconto });
     const novo = montarComprovante(venda, itens, usuario?.nome ?? '');
     setComprovante(novo);
+    setDanfe(null);
     // Impressora (doc 26): imprime sozinho se configurado; senão só abre a gaveta (dinheiro). A venda já está gravada.
     const formas = venda.payload.pagamentos.map((p) => p.forma);
     if (deveImprimirSozinho(configImpressora(), novo.fiado)) imprimirComprovante(novo, { abrirGaveta: deveAbrirGaveta(configImpressora(), formas) });
@@ -460,6 +469,8 @@ export function TelaCaixa() {
    * (janela de impressão do navegador com a folha HTML). Falha na impressora nunca desfaz a venda: só avisa.
    */
   function imprimirComprovante(c: Comprovante | null = comprovante, opcoes: { abrirGaveta?: boolean } = {}) {
+    // A última venda tem NFC-e: o F8 imprime o DANFE (o documento que vai para o cliente).
+    if (danfe && c === comprovante) return imprimirDanfe(danfe);
     if (!c) {
       setMensagem({ tipo: 'alerta', texto: 'Nenhuma venda concluída ainda para imprimir' });
       return focarCampo();
@@ -471,6 +482,21 @@ export function TelaCaixa() {
       return focarCampo();
     }
     // Espera o React desenhar a folha antes de abrir a impressão.
+    setTimeout(() => {
+      window.print();
+      focarCampo();
+    }, 50);
+  }
+
+  /** DANFE NFC-e: direto na i9 (QR nativo) ou pelo Windows (folha HTML com QR em SVG). Falha nunca mexe na venda. */
+  function imprimirDanfe(d: Danfe) {
+    setDanfe(d);
+    if (modoImpressoraEfetivo() === 'DIRETA') {
+      imprimirDanfeDireto(d).catch((e: unknown) =>
+        setMensagem({ tipo: 'erro', texto: `Impressora: ${textoErro(e)} Aperte F8 para tentar de novo.` }),
+      );
+      return focarCampo();
+    }
     setTimeout(() => {
       window.print();
       focarCampo();
@@ -843,7 +869,7 @@ export function TelaCaixa() {
                   )}
                 </span>
                 <span className={`${css.visorDica} ${css.soPc}`}>
-                  <kbd className={css.tecla}>F8</kbd> imprime o comprovante
+                  <kbd className={css.tecla}>F8</kbd> imprime o comprovante{pode('fiscal.emitir') && (danfe ? ' · NFC-e emitida' : ' · botão NFC-e emite a nota fiscal')}
                 </span>
               </>
             ) : (
@@ -979,6 +1005,11 @@ export function TelaCaixa() {
         <button type="button" className={css.atalho} onClick={() => imprimirComprovante()} disabled={!comprovante}>
           <kbd className={css.tecla}>F8</kbd> Imprimir
         </button>
+        {pode('fiscal.emitir') && (
+          <button type="button" className={css.atalho} onClick={() => setNotaAberta(true)} disabled={qtdItens > 0}>
+            NFC-e
+          </button>
+        )}
         {balanca.modo !== 'NENHUMA' && (
           <button type="button" className={css.atalho} onMouseDown={(e) => e.preventDefault()} onClick={alternarPesoManual} disabled={!peso || !balancaOk}>
             <kbd className={css.tecla}>F9</kbd> {peso?.manual && balancaOk ? 'Balança' : 'Digitar peso'}
@@ -1157,7 +1188,29 @@ export function TelaCaixa() {
         />
       )}
 
-      {comprovante && <ImpressaoComprovante c={comprovante} vias={viasDaVenda(configImpressora(), comprovante.fiado)} />}
+      {danfe ? (
+        <div className={css.impressao} aria-hidden="true">
+          <FolhaDanfe d={danfe} />
+        </div>
+      ) : (
+        comprovante && <ImpressaoComprovante c={comprovante} vias={viasDaVenda(configImpressora(), comprovante.fiado)} />
+      )}
+
+      {notaAberta && (
+        <JanelaNotaFiscal
+          venda={ultimaVenda}
+          aoSincronizar={() => caixa.sincronizar()}
+          aoFechar={() => {
+            setNotaAberta(false);
+            focarCampoDepois(refCampo);
+          }}
+          aoAutorizar={(n, imprimir) => {
+            const d = montarDanfe(n);
+            if (imprimir) imprimirDanfe(d);
+            else setDanfe(d);
+          }}
+        />
+      )}
 
       {verSituacao && (
         <JanelaSituacao

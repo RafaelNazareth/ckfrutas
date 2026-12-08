@@ -41,14 +41,19 @@ export const ACOES = {
   'caixa.fechar': { perfis: ['ADMIN', 'OPERADOR'], pendente: true, descricao: 'Fechar o caixa e conferir o dinheiro da gaveta' },
   // Doc 32 item A: dados da loja, chave Pix e regras de entrega preenchidos pela própria cliente.
   'loja.configurar': { perfis: ['ADMIN'], pendente: false, descricao: 'Alterar dados da loja, chave Pix e regras de entrega' },
-  // PROVISÓRIO (doc 32 item B; regra "na dúvida o operador não mexe em dinheiro"): quem confirma o Pix recebido.
   // PROVISÓRIO (doc 32 item K; IF-03): quem cria cupons de desconto do site.
   'cupom.gerenciar': { perfis: ['ADMIN'], pendente: true, descricao: 'Criar e desativar cupons de desconto do site' },
+  // PROVISÓRIO (doc 32 item B; regra "na dúvida o operador não mexe em dinheiro"): quem confirma o Pix recebido.
   'pedido.confirmar_pagamento': { perfis: ['ADMIN'], pendente: true, descricao: 'Confirmar que o Pix do pedido do site caiu na conta' },
   // PROVISÓRIO (IF-25): quem lança despesas ainda não foi decidido; por ora só ADMIN. Ver com `consulta.relatorios`.
   'despesa.lancar': { perfis: ['ADMIN'], pendente: true, descricao: 'Lançar e estornar despesas da loja' },
   // PROVISÓRIO: Q-015 — devolução parcial no balcão (prazo, quem pode e como devolve o dinheiro ainda sem resposta).
   'venda.devolver': { perfis: ['ADMIN'], pendente: true, descricao: 'Devolver itens de venda concluída' },
+  // PROVISÓRIO (doc 31): NFC-e ainda em modo de teste; matriz fina a confirmar com a cliente (doc 16 §16.8).
+  'fiscal.configurar': { perfis: ['ADMIN'], pendente: true, descricao: 'Configurar a emissão de nota fiscal (NFC-e)' },
+  'fiscal.emitir': { perfis: ['ADMIN', 'OPERADOR'], pendente: true, descricao: 'Emitir NFC-e de uma venda' },
+  'fiscal.consultar': { perfis: ['ADMIN', 'CONSULTA'], pendente: true, descricao: 'Ver notas fiscais e exportar para o contador' },
+  'fiscal.cancelar': { perfis: ['ADMIN'], pendente: true, descricao: 'Cancelar NFC-e autorizada' },
 } as const satisfies Record<string, RegraAcao>;
 
 export type Acao = keyof typeof ACOES;

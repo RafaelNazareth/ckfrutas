@@ -29,6 +29,7 @@ import { useSessao } from '../../sessao/sessao.tsx';
 import { CodigoBarras } from '../livrinho/CodigoBarras.tsx';
 import { CampoFoto, useFotoProduto } from './CampoFoto.tsx';
 import { CodigosFabrica } from './CodigosFabrica.tsx';
+import { DadosFiscaisProduto } from '../fiscal/index.tsx';
 import { useMarcarEsgotado, type Categoria } from './comum.tsx';
 import {
   corpoAlteracoes,
@@ -100,6 +101,7 @@ export function PaginaProduto() {
           ) : (
             <Ficha produto={atual} />
           )}
+          <DadosFiscaisProduto produtoId={atual.id} />
         </>
       )}
     </section>

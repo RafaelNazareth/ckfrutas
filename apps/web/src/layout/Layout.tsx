@@ -58,6 +58,7 @@ export const GRUPOS_MENU: readonly GrupoMenu[] = [
       { para: '/cupons', rotulo: 'Cupons do site', icone: 'etiqueta', acao: 'cupom.gerenciar' },
       { para: '/configuracoes', rotulo: 'Dados da loja', icone: 'casa', acao: 'loja.configurar' },
       { para: '/despesas', rotulo: 'Despesas', icone: 'dinheiro', acao: 'consulta.relatorios' },
+      { para: '/notas', rotulo: 'Notas fiscais', icone: 'lista', acao: 'fiscal.consultar' },
     ],
   },
 ];

@@ -20,6 +20,8 @@ export interface OpcoesContexto {
   logger?: OpcoesApp['logger'];
   /** Gateway de pagamento da loja online (padrão: o escolhido por PAGAMENTO_GATEWAY, isto é, o simulado). */
   gateway?: OpcoesApp['gateway'];
+  /** Emissor de NFC-e (padrão: o escolhido por FISCAL_EMISSOR, isto é, o de teste). */
+  emissorFiscal?: OpcoesApp['emissorFiscal'];
 }
 
 /**
@@ -66,7 +68,7 @@ export async function novoContexto(opcoes: OpcoesContexto = {}): Promise<Context
   await criarUsuario(banco, { nome: 'Ketlyn', login: 'ketlyn', senha, perfil: 'ADMIN' });
   await criarUsuario(banco, { nome: 'Funcionário', login: 'caixa1', senha, perfil: 'OPERADOR' });
   await criarUsuario(banco, { nome: 'Jurídico', login: 'juridico', senha, perfil: 'CONSULTA' });
-  const app = await criarApp({ banco: opcoes.envolverBanco?.(banco) ?? banco, logger: opcoes.logger ?? false, gateway: opcoes.gateway });
+  const app = await criarApp({ banco: opcoes.envolverBanco?.(banco) ?? banco, logger: opcoes.logger ?? false, gateway: opcoes.gateway, emissorFiscal: opcoes.emissorFiscal });
   const login = async (l: string) => {
     const r = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { login: l, senha } });
     if (r.statusCode !== 200) throw new Error(`login ${l} falhou: ${r.body}`);
