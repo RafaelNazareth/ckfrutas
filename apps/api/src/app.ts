@@ -16,6 +16,8 @@ import { rotasPedidos } from './rotas/pedidos.ts';
 import { rotasRelatorios } from './rotas/relatorios.ts';
 import { rotasCaixa } from './rotas/caixa.ts';
 import { rotasConfigLoja } from './rotas/configLoja.ts';
+import { rotasPermissoes } from './rotas/permissoes.ts';
+import { Permissoes } from './permissoes.ts';
 import { gatewayPorNome, type GatewayPagamento } from './pagamento/gateway.ts';
 
 export interface OpcoesApp {
@@ -34,10 +36,15 @@ export async function criarApp({ banco, logger = false, gateway }: OpcoesApp): P
   const app = Fastify({ logger, bodyLimit: 1_000_000, trustProxy: confiarProxy });
   app.decorate('banco', banco);
   gatewayEscolhido.usarBanco?.(banco);
+  const permissoes = new Permissoes();
+  await permissoes.carregar(banco);
+  app.decorate('permissoes', permissoes);
   app.decorate('gateway', gatewayEscolhido);
   app.decorateRequest('usuario', null);
+  app.decorateRequest('ajustesPermissao', null);
 
   app.addHook('onRequest', async (req) => {
+    req.ajustesPermissao = permissoes.ajustes;
     const cabecalho = req.headers.authorization;
     if (!cabecalho?.startsWith('Bearer ')) return;
     const token = cabecalho.slice(7).trim();
@@ -122,6 +129,7 @@ export async function criarApp({ banco, logger = false, gateway }: OpcoesApp): P
   await app.register(rotasRelatorios);
   await app.register(rotasCaixa);
   await app.register(rotasConfigLoja);
+  await app.register(rotasPermissoes);
 
   return app;
 }

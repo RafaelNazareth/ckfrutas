@@ -81,3 +81,14 @@
   .matrizPerfil:last-child { border-bottom: 0; }
   .notaMatriz { padding: var(--esp-2) var(--esp-3); }
 }
+
+/* Matriz de permissões ajustável (doc 32 item G) */
+.tabelaPermissoes { overflow-x: auto; padding: var(--esp-2) var(--esp-4); }
+.tabelaPermissoes table { width: 100%; border-collapse: collapse; font-size: var(--texto-p); }
+.tabelaPermissoes th, .tabelaPermissoes td { padding: var(--esp-2); border-bottom: 1px solid var(--cor-linha); text-align: left; vertical-align: middle; }
+.tabelaPermissoes thead th { font-size: var(--texto-pp); text-transform: uppercase; letter-spacing: 0.04em; color: var(--cor-tinta-suave); }
+.tabelaPermissoes tbody th { font-weight: 500; }
+.tabelaPermissoes td { text-align: center; white-space: nowrap; }
+.marcarPermissao { display: inline-flex; align-items: center; gap: var(--esp-2); }
+.marcarPermissao input { width: 1.2rem; height: 1.2rem; }
+.voltarPadrao { background: none; border: 0; padding: 0; color: var(--cor-folha); font: inherit; font-size: var(--texto-pp); text-decoration: underline; cursor: pointer; }

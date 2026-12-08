@@ -3,13 +3,15 @@
  * Dinheiro sempre em centavos inteiros; quantidade em milésimos (1 kg = 1000).
  * Se a API mudar, ajuste aqui (o outro agente pode estar mexendo na API).
  */
-import type { Perfil, TipoLancamento, Unidade } from '@frutas/dominio';
+import type { Acao, Perfil, TipoLancamento, Unidade } from '@frutas/dominio';
 
 export interface UsuarioLogado {
   id: string;
   nome: string;
   login: string;
   perfil: Perfil;
+  /** Permissões efetivas (matriz + ajustes da ADMIN, doc 32 item G). Ausente em sessões guardadas antes disso. */
+  permissoes?: Acao[];
 }
 
 /** POST /api/auth/login */

@@ -1,6 +1,7 @@
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { pode, type Acao, type Perfil } from '@frutas/dominio';
+import { podeComAjustes, type Acao, type AjustesPermissao, type Perfil } from '@frutas/dominio';
+import type { Permissoes } from './permissoes.ts';
 import type { Banco } from './banco.ts';
 import type { GatewayPagamento } from './pagamento/gateway.ts';
 
@@ -14,11 +15,16 @@ export interface UsuarioSessao {
 declare module 'fastify' {
   interface FastifyRequest {
     usuario: UsuarioSessao | null;
+    /** Ajustes de permissão da ADMIN, postos pelo onRequest (app.ts). Sem `req.server` de propósito: a API de
+     * bolso do navegador (packages/api-navegador) não tem. */
+    ajustesPermissao: AjustesPermissao | null;
   }
   interface FastifyInstance {
     banco: Banco;
     /** Gateway de pagamento da loja online (PAGAMENTO_GATEWAY; padrão simulado). */
     gateway: GatewayPagamento;
+    /** Ajustes de permissão da ADMIN (doc 32 item G). */
+    permissoes: Permissoes;
   }
   interface FastifyContextConfig {
     /** Rota segura para reenviar (ex.: sincronização de vendas): falha no COMMIT responde 503 "reenvie". */
@@ -66,7 +72,7 @@ export function validar<S extends z.ZodType>(schema: S, dado: unknown): z.infer<
 /** Garante login e permissão para a ação (dominio/permissoes.ts; matriz provisória em doc 16 §16.8). */
 export function exigir(req: FastifyRequest, acao: Acao): UsuarioSessao {
   if (!req.usuario) throw new ErroHttp(401, 'faça login');
-  if (!pode(req.usuario.perfil, acao)) throw new ErroHttp(403, 'seu perfil não tem permissão para esta ação');
+  if (!podeComAjustes(req.ajustesPermissao ?? {}, req.usuario.perfil, acao)) throw new ErroHttp(403, 'seu perfil não tem permissão para esta ação');
   return req.usuario;
 }
 

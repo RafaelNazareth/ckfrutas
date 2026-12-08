@@ -113,7 +113,8 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
       fim,
       entrar,
       sair,
-      pode: (acao) => (usuario ? podeNoDominio(usuario.perfil, acao) : false),
+      // Ajustes da ADMIN vêm da API; sem eles (sessão antiga, offline), vale a matriz padrão.
+      pode: (acao) => (usuario ? (usuario.permissoes ? usuario.permissoes.includes(acao) : podeNoDominio(usuario.perfil, acao)) : false),
     }),
     [usuario, conferindo, fim, entrar, sair],
   );

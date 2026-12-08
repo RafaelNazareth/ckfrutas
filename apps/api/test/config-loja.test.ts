@@ -201,6 +201,15 @@ describe('pedido do site com Pix pela chave', () => {
 });
 
 describe('troca da própria senha', () => {
+  it('senha atual errada várias vezes bloqueia (mesmo freio do login)', async () => {
+    let ultimo = 0;
+    for (let i = 0; i < 12; i++) {
+      ultimo = (await req(ctx.tokens.operador, 'POST', '/api/auth/senha', { senhaAtual: `errada-${i}`, novaSenha: 'nova-senha-123' })).status;
+      if (ultimo === 429) break;
+    }
+    expect(ultimo).toBe(429);
+  });
+
   it('exige a senha atual e derruba as outras sessões', async () => {
     const errada = await req(ctx.tokens.consulta, 'POST', '/api/auth/senha', { senhaAtual: 'errada-123', novaSenha: 'nova-senha-123' });
     expect(errada.status).toBe(400);

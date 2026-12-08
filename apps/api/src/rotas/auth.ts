@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { acoesPermitidas, type Perfil } from '@frutas/dominio';
 import { ErroHttp, exigir, validar } from '../http.ts';
 import { LimiteLogin } from '../limiteLogin.ts';
 import { conferirSenha, gerarHashSenha, gerarToken, hashToken } from '../util.ts';
@@ -36,7 +37,8 @@ export async function rotasAuth(app: FastifyInstance): Promise<void> {
       `INSERT INTO sessao (hash_token, usuario_id, expira_em) VALUES ($1, $2, now() + make_interval(days => $3))`,
       [hashToken(token), u.id, DURACAO_SESSAO_DIAS],
     );
-    return { token, usuario: { id: u.id, nome: u.nome, login: u.login, perfil: u.perfil } };
+    const permissoes = acoesPermitidas(app.permissoes.ajustes, u.perfil as Perfil);
+    return { token, usuario: { id: u.id, nome: u.nome, login: u.login, perfil: u.perfil, permissoes } };
   });
 
   app.post('/api/auth/logout', async (req, reply) => {
@@ -47,7 +49,8 @@ export async function rotasAuth(app: FastifyInstance): Promise<void> {
 
   app.get('/api/auth/eu', async (req) => {
     const u = exigir(req, 'consulta.catalogo');
-    return { usuario: u };
+    // Permissões efetivas (matriz + ajustes da ADMIN): a tela esconde o que o perfil não pode.
+    return { usuario: { ...u, permissoes: acoesPermitidas(app.permissoes.ajustes, u.perfil) } };
   });
 
   /** Troca da PRÓPRIA senha (doc 32 item C): exige a atual; derruba as outras sessões, mantém a atual. */
@@ -60,8 +63,18 @@ export async function rotasAuth(app: FastifyInstance): Promise<void> {
       }),
       req.body,
     );
+    // Mesmo freio do login (por login + IP): quem pegou uma sessão aberta não fica chutando a senha atual.
+    const ate = limite.bloqueadoAte(u.login, req.ip);
+    if (ate) {
+      const minutos = Math.max(1, Math.ceil((ate - Date.now()) / 60_000));
+      throw new ErroHttp(429, `Muitas tentativas de senha errada. Tente de novo em ${minutos} min.`);
+    }
     const [l] = await banco.query<{ hash_senha: string }>('SELECT hash_senha FROM usuario WHERE id = $1', [u.id]);
-    if (!l || !(await conferirSenha(senhaAtual, l.hash_senha))) throw new ErroHttp(400, 'a senha atual não confere');
+    if (!l || !(await conferirSenha(senhaAtual, l.hash_senha))) {
+      limite.falhou(u.login, req.ip);
+      throw new ErroHttp(400, 'a senha atual não confere');
+    }
+    limite.acertou(u.login);
     const tokenAtual = hashToken(req.headers.authorization!.slice(7).trim());
     await banco.transacao(async (tx) => {
       await tx.query('UPDATE usuario SET hash_senha = $2 WHERE id = $1', [u.id, await gerarHashSenha(novaSenha)]);

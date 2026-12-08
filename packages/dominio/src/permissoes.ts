@@ -1,3 +1,4 @@
+import { ErroValorInvalido } from './dinheiro.ts';
 /**
  * Perfis e permissões (RF-069, RN-USR-01; resposta da cliente em 05/11/2026, pergunta 10).
  * CONFIRMADO: só ADMIN (Ketlyn e Cleiton) cria/altera/exclui produtos e preços.
@@ -52,4 +53,40 @@ export function pode(perfil: Perfil, acao: Acao): boolean {
 
 export function ehPerfil(valor: string): valor is Perfil {
   return (PERFIS as readonly string[]).includes(valor);
+}
+
+// ---------------------------------------------------------------- ajustes da ADMIN (doc 32 item G)
+
+/**
+ * A ADMIN pode ligar/desligar, para OPERADOR e CONSULTA, as ações ainda PENDENTES da matriz (Q-020, doc 16 §16.8),
+ * em vez de esperar a resposta. As ações confirmadas pela cliente (pendente: false) ficam travadas, e a ADMIN nunca
+ * perde nada (evita ficar sem acesso). Os ajustes ficam no banco (migração 014) e valem na API e na tela.
+ */
+export type PerfilAjustavel = Exclude<Perfil, 'ADMIN'>;
+export type AjustesPermissao = Partial<Record<PerfilAjustavel, Partial<Record<Acao, boolean>>>>;
+
+export function ehAcao(valor: string): valor is Acao {
+  return Object.prototype.hasOwnProperty.call(ACOES, valor);
+}
+
+export function acaoAjustavel(acao: Acao): boolean {
+  return ACOES[acao].pendente;
+}
+
+export function podeComAjustes(ajustes: AjustesPermissao, perfil: Perfil, acao: Acao): boolean {
+  if (perfil === 'ADMIN' || !acaoAjustavel(acao)) return pode(perfil, acao);
+  return ajustes[perfil]?.[acao] ?? pode(perfil, acao);
+}
+
+export function acoesPermitidas(ajustes: AjustesPermissao, perfil: Perfil): Acao[] {
+  return (Object.keys(ACOES) as Acao[]).filter((a) => podeComAjustes(ajustes, perfil, a));
+}
+
+export function validarAjustePermissao(perfil: string, acao: string): Acao {
+  if (perfil !== 'OPERADOR' && perfil !== 'CONSULTA') {
+    throw new ErroValorInvalido('só dá para ajustar as permissões de Operador e Consulta');
+  }
+  if (!ehAcao(acao)) throw new ErroValorInvalido('ação desconhecida');
+  if (!acaoAjustavel(acao)) throw new ErroValorInvalido('esta permissão foi confirmada pela loja e não pode ser alterada aqui');
+  return acao;
 }

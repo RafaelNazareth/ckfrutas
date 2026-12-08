@@ -17,6 +17,7 @@ import {
   type Usuario,
 } from './logica.ts';
 import css from './Usuarios.module.css';
+import { MatrizPermissoes } from './MatrizPermissoes.tsx';
 
 const SELO_PERFIL: Record<Perfil, string> = { ADMIN: 'selo--uva', OPERADOR: 'selo--alerta', CONSULTA: '' };
 
@@ -93,24 +94,12 @@ export function PaginaUsuarios() {
       <details className={`painel ${css.matriz}`}>
         <summary className={css.matrizResumo}>
           <span className="painel__titulo">O que cada perfil pode fazer</span>
-          <span className={css.matrizAbrir}>Ver permissões</span>
+          <span className={css.matrizAbrir}>Ver e ajustar</span>
         </summary>
-        <div className={css.matrizGrade}>
-          {PERFIS.map((p) => (
-            <div key={p} className={css.matrizPerfil}>
-              <h3>
-                <span className={`selo ${SELO_PERFIL[p]}`}>{NOME_PERFIL[p]}</span>
-              </h3>
-              <ul>
-                {permissoesDoPerfil(p).map((d) => (
-                  <li key={d}>{d}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+        <MatrizPermissoes />
         <p className={`texto-suave ${css.notaMatriz}`}>
-          Parte dessa divisão ainda está para ser confirmada com a loja.
+          Marque ou desmarque para liberar ou bloquear uma ação. As linhas travadas foram confirmadas pela loja. Quem já está com o
+          sistema aberto vê a mudança ao recarregar a página.
         </p>
       </details>
 
