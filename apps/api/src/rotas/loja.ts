@@ -195,7 +195,22 @@ export async function rotasLoja(app: FastifyInstance): Promise<void> {
    * Novo pedido do site (corpo NovoPedidoOnline). 201 criado; 200 se a mesma `idempotencia` já existia;
    * 409 { erro, indisponiveis: [{ produtoId, nome }] } sem revelar saldo.
    */
+  /**
+   * Freio de cupom por IP (doc 32 item K), dividido entre a conferência e o pedido que traz cupom: senão daria para
+   * chutar códigos pelo pedido, e um mesmo IP não segura muitos usos de um cupom limitado com pedidos sem pagar.
+   */
+  const freioCupom = new LimiteTaxa(20, 10 * 60_000);
+  const frearCupom = (req: { ip: string }, reply: { header: (k: string, v: string) => unknown }) => {
+    const freio = freioCupom.registrar(req.ip);
+    if (!freio.permitido) {
+      reply.header('retry-after', String(freio.esperarSegundos));
+      throw new ErroHttp(429, 'muitas tentativas de cupom; tente de novo em alguns minutos');
+    }
+  };
+
   app.post(ROTA_PEDIDOS, rotaPublica(app, ROTA_PEDIDOS, 'POST, OPTIONS'), async (req, reply) => {
+    const cupomNoPedido = (req.body as { cupom?: unknown } | null)?.cupom;
+    if (typeof cupomNoPedido === 'string' && cupomNoPedido.trim()) frearCupom(req, reply);
     const r = await criarPedido(banco, gateway, req.body, req.log);
     reply.header('cache-control', 'no-store');
     if (r.tipo === 'INDISPONIVEL') {
@@ -250,13 +265,8 @@ export async function rotasLoja(app: FastifyInstance): Promise<void> {
    * Conferir um cupom antes de fechar o pedido (doc 32 item K). Só diz se vale e quanto desconta; o pedido confere de
    * novo (com trava) ao ser criado. Freio por IP para ninguém ficar chutando códigos.
    */
-  const freioCupom = new LimiteTaxa(20, 10 * 60_000);
   app.post(ROTA_CUPOM, rotaPublica(app, ROTA_CUPOM, 'POST, OPTIONS'), async (req, reply) => {
-    const freio = freioCupom.registrar(req.ip);
-    if (!freio.permitido) {
-      reply.header('retry-after', String(freio.esperarSegundos));
-      throw new ErroHttp(429, 'muitas tentativas de cupom; tente de novo em alguns minutos');
-    }
+    frearCupom(req, reply);
     const corpo = (req.body ?? {}) as { codigo?: unknown; subtotalCentavos?: unknown };
     if (typeof corpo.codigo !== 'string' || corpo.codigo.length > 30) throw new ErroHttp(400, 'informe o cupom');
     const subtotal = Number(corpo.subtotalCentavos);

@@ -85,3 +85,21 @@ describe('cupons', () => {
     expect(r.status).toBe(400);
   });
 });
+
+describe('freio de cupom', () => {
+  it('pedido com cupom conta no mesmo freio da conferência (não dá para chutar códigos pelo pedido)', async () => {
+    const remoteAddress = '203.0.113.9';
+    const pid = await produto();
+    for (let i = 0; i < 20; i++) {
+      const r = await ctx.app.inject({ method: 'POST', url: '/api/loja/pedidos', remoteAddress, payload: pedido(pid, `CHUTE${i}`) });
+      expect(r.statusCode, r.body).toBe(400);
+    }
+    const barrado = await ctx.app.inject({ method: 'POST', url: '/api/loja/pedidos', remoteAddress, payload: pedido(pid, 'CHUTE99') });
+    expect(barrado.statusCode).toBe(429);
+    const validar = await ctx.app.inject({ method: 'POST', url: '/api/loja/cupons/validar', remoteAddress, payload: { codigo: 'X', subtotalCentavos: 1000 } });
+    expect(validar.statusCode).toBe(429);
+    // Pedido sem cupom não é barrado por esse freio.
+    const semCupom = await ctx.app.inject({ method: 'POST', url: '/api/loja/pedidos', remoteAddress, payload: pedido(pid) });
+    expect(semCupom.statusCode, semCupom.body).toBe(201);
+  });
+});
