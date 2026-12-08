@@ -76,6 +76,8 @@ describe('iniciais', () => {
   it('primeira e última palavra, em maiúsculas', () => {
     expect(iniciais('maria da silva')).toBe('MS');
     expect(iniciais('  Ketlyn  ')).toBe('KE');
+    expect(iniciais('Bruna (caixa)')).toBe('BC');
+    expect(iniciais('Joana - contabilidade')).toBe('JC');
     expect(iniciais('Jo')).toBe('JO');
     expect(iniciais('A')).toBe('A');
     expect(iniciais('   ')).toBe('?');

@@ -133,7 +133,12 @@ export function dataPorExtenso(agora: Date = new Date()): string {
  * Use esta função em todo avatar para o desenho ficar igual em todas as telas.
  */
 export function iniciais(nome: string): string {
-  const partes = nome.trim().split(/\s+/).filter(Boolean);
+  // Só letras e números contam: "Bruna (caixa)" vira BC, não "B(".
+  const partes = nome
+    .trim()
+    .split(/\s+/)
+    .map((p) => p.replace(/[^\p{L}\p{N}]/gu, ''))
+    .filter(Boolean);
   if (partes.length === 0) return '?';
   const primeira = partes[0]!;
   const letras = partes.length > 1 ? primeira.charAt(0) + partes[partes.length - 1]!.charAt(0) : primeira.slice(0, 2);

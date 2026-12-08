@@ -20,7 +20,7 @@
 
 /* checklist da configuração */
 .checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-3); }
-.checklist li { display: grid; grid-template-columns: 1.5rem 1fr; gap: var(--esp-2); align-items: start; }
+.checklist > li { display: grid; grid-template-columns: 1.5rem 1fr; gap: var(--esp-2); align-items: start; }
 .checklist p { margin: 0; }
 .ok { color: var(--cor-ok); }
 .falta { color: var(--cor-tomate); }
