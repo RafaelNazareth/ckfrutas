@@ -100,6 +100,12 @@ export function PaginaPedido({ codigo }: { codigo: string }) {
                   <li>Confirme. Esta página atualiza sozinha.</li>
                 </ol>
                 <CopiaECola codigo={cobranca.copiaECola} />
+                {cobranca.confirmacaoManual && (
+                  <p className="nota">
+                    Depois de pagar, a loja confere o Pix e confirma o seu pedido. Esta página atualiza sozinha.
+                    {linkWhatsAppLoja('') && ' Se quiser agilizar, mande o comprovante pelo WhatsApp da loja.'}
+                  </p>
+                )}
                 {cobranca.simulada && (
                   <p className="nota nota--demo">
                     Pix de teste: o QR Code abre na câmera e mostra o pedido e o valor, mas nenhum banco aceita. Para seguir, use “Simular pagamento aprovado”.

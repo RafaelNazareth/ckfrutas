@@ -1,24 +1,34 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { DISTANCIA_PADRAO_ENTREGA_KM, PRAZO_RESERVA_MINUTOS } from '@frutas/dominio';
+import { DISTANCIA_PADRAO_ENTREGA_KM } from '@frutas/dominio';
 import { Foto } from '../componentes/Foto.tsx';
 import { IconeCartao, IconeEntrega, IconeLoja, IconePix, IconeVoltar } from '../componentes/Icones.tsx';
 import { useLoja } from '../estado.tsx';
 import { dinheiro } from '../formatos.ts';
 import { textoQuantidade } from '../logica/carrinho.ts';
-import { mascaraTelefone, montarNovoPedido, taxaPrevista, validarDados, type DadosPedido, type ErrosDados } from '../logica/pedido.ts';
+import { mascaraTelefone, montarNovoPedido, validarDados, type DadosPedido, type ErrosDados } from '../logica/pedido.ts';
 import { irPara } from '../rota.ts';
 import { novoId } from '../id.ts';
 import { ErroSemEstoque, servico } from '../servico.ts';
+import { LOJA, opcoesDoSite, taxaEntregaSite } from '../loja.ts';
 
 export function PaginaFinalizar() {
   const { linhas, carrinho, subtotalCentavos, guardarPedido, esvaziar, catalogo, saiuDoCarrinho, tirarDoCarrinho, recarregarCatalogo, abrirCarrinho } = useLoja();
-  const [d, setD] = useState<DadosPedido>({ nome: '', telefone: '', entrega: 'RETIRADA', endereco: '', pagamento: 'PIX', observacao: '' });
+  const opcoes = opcoesDoSite();
+  const [d, setD] = useState<DadosPedido>(() => ({
+    nome: '',
+    telefone: '',
+    entrega: opcoes.retirada ? 'RETIRADA' : 'ENTREGA',
+    endereco: '',
+    pagamento: opcoes.pix ? 'PIX' : 'CARTAO',
+    observacao: '',
+  }));
   const [erros, setErros] = useState<ErrosDados>({});
   const [enviando, setEnviando] = useState(false);
   const [erroEnvio, setErroEnvio] = useState<string | null>(null);
   // Mesmo identificador em todas as tentativas desta compra: reenviar não duplica o pedido.
   const idempotencia = useRef(novoId());
-  const taxa = taxaPrevista(d.entrega);
+  const taxa = taxaEntregaSite(d.entrega);
+  const faltaParaMinimo = Math.max(0, LOJA.pedidoMinimoCentavos - subtotalCentavos);
   const temPeso = linhas.some((l) => l.produto.fracionavel);
 
   if (!catalogo) return <p className="carregando">Carregando…</p>;
@@ -104,16 +114,23 @@ export function PaginaFinalizar() {
 
         <Etapa numero={2} titulo="Como quer receber?">
           <div className="opcoes" role="radiogroup" aria-label="Como quer receber">
-            <Opcao nome="entrega" marcada={d.entrega === 'RETIRADA'} aoMarcar={() => campo('entrega', 'RETIRADA')} icone={<IconeLoja tamanho={26} />} titulo="Retirar na loja" detalhe="Sem taxa. A loja avisa quando estiver pronto." valor="Grátis" />
-            <Opcao
-              nome="entrega"
-              marcada={d.entrega === 'ENTREGA'}
-              aoMarcar={() => campo('entrega', 'ENTREGA')}
-              icone={<IconeEntrega tamanho={26} />}
-              titulo="Receber em casa"
-              detalhe={`Taxa para até ${DISTANCIA_PADRAO_ENTREGA_KM} km. A loja confere pelo endereço.`}
-              valor={dinheiro(taxaPrevista('ENTREGA'))}
-            />
+            {opcoes.retirada && (
+              <Opcao nome="entrega" marcada={d.entrega === 'RETIRADA'} aoMarcar={() => campo('entrega', 'RETIRADA')} icone={<IconeLoja tamanho={26} />} titulo="Retirar na loja" detalhe={LOJA.endereco ? `Sem taxa. ${LOJA.endereco}` : 'Sem taxa. A loja avisa quando estiver pronto.'} valor="Grátis" />
+            )}
+            {opcoes.entrega && (
+              <Opcao
+                nome="entrega"
+                marcada={d.entrega === 'ENTREGA'}
+                aoMarcar={() => campo('entrega', 'ENTREGA')}
+                icone={<IconeEntrega tamanho={26} />}
+                titulo="Receber em casa"
+                detalhe={
+                  LOJA.entregaObservacao ??
+                  (LOJA.taxaEntregaCentavos === null ? `Taxa para até ${DISTANCIA_PADRAO_ENTREGA_KM} km. A loja confere pelo endereço.` : 'A loja confere o endereço.')
+                }
+                valor={dinheiro(taxaEntregaSite('ENTREGA'))}
+              />
+            )}
           </div>
           {d.entrega === 'ENTREGA' && (
             <Campo id="endereco" rotulo="Endereço de entrega" dica="Rua, número, bairro e complemento." erro={erros.endereco}>
@@ -132,8 +149,12 @@ export function PaginaFinalizar() {
 
         <Etapa numero={3} titulo="Pagamento">
           <div className="opcoes" role="radiogroup" aria-label="Forma de pagamento">
-            <Opcao nome="pagamento" marcada={d.pagamento === 'PIX'} aoMarcar={() => campo('pagamento', 'PIX')} icone={<IconePix tamanho={26} />} titulo="Pix" detalhe="Aprovado na hora. O código aparece no próximo passo." />
-            <Opcao nome="pagamento" marcada={d.pagamento === 'CARTAO'} aoMarcar={() => campo('pagamento', 'CARTAO')} icone={<IconeCartao tamanho={26} />} titulo="Cartão de crédito ou débito" detalhe="Pago na página segura do banco. A loja não vê os dados do cartão." />
+            {opcoes.pix && (
+              <Opcao nome="pagamento" marcada={d.pagamento === 'PIX'} aoMarcar={() => campo('pagamento', 'PIX')} icone={<IconePix tamanho={26} />} titulo="Pix" detalhe="O QR Code com o valor exato aparece no próximo passo." />
+            )}
+            {opcoes.cartao && (
+              <Opcao nome="pagamento" marcada={d.pagamento === 'CARTAO'} aoMarcar={() => campo('pagamento', 'CARTAO')} icone={<IconeCartao tamanho={26} />} titulo="Cartão de crédito ou débito" detalhe="Pago na página segura do banco. A loja não vê os dados do cartão." />
+            )}
           </div>
           <Campo id="observacao" rotulo="Observação para a loja" dica="Opcional. Ex.: bananas mais verdes, por favor.">
             <textarea id="observacao" rows={2} value={d.observacao} onChange={(e) => campo('observacao', e.target.value)} aria-describedby="observacao-dica" />
@@ -178,10 +199,15 @@ export function PaginaFinalizar() {
               {erroEnvio}
             </p>
           )}
-          <button type="submit" className="botao botao--largo botao--grande" disabled={enviando}>
+          {faltaParaMinimo > 0 && (
+            <p className="aviso aviso--erro" role="status">
+              O pedido mínimo do site é {dinheiro(LOJA.pedidoMinimoCentavos)}. Faltam {dinheiro(faltaParaMinimo)}.
+            </p>
+          )}
+          <button type="submit" className="botao botao--largo botao--grande" disabled={enviando || faltaParaMinimo > 0}>
             {enviando ? 'Enviando pedido…' : d.pagamento === 'PIX' ? 'Fazer pedido e pagar com Pix' : 'Fazer pedido e pagar com cartão'}
           </button>
-          {servico.modo === 'API' && <p className="nota nota--centro">Os produtos ficam guardados para você por {PRAZO_RESERVA_MINUTOS} minutos esperando o pagamento.</p>}
+          {servico.modo === 'API' && <p className="nota nota--centro">Os produtos ficam guardados para você enquanto a loja espera o pagamento.</p>}
         </div>
       </aside>
     </form>

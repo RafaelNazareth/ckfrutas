@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { ErroHttp, exigir, validar } from '../http.ts';
 import { LimiteLogin } from '../limiteLogin.ts';
-import { conferirSenha, gerarToken, hashToken } from '../util.ts';
+import { conferirSenha, gerarHashSenha, gerarToken, hashToken } from '../util.ts';
 
 const DURACAO_SESSAO_DIAS = 7;
 
@@ -48,5 +48,25 @@ export async function rotasAuth(app: FastifyInstance): Promise<void> {
   app.get('/api/auth/eu', async (req) => {
     const u = exigir(req, 'consulta.catalogo');
     return { usuario: u };
+  });
+
+  /** Troca da PRÓPRIA senha (doc 32 item C): exige a atual; derruba as outras sessões, mantém a atual. */
+  app.post('/api/auth/senha', async (req) => {
+    const u = exigir(req, 'consulta.catalogo');
+    const { senhaAtual, novaSenha } = validar(
+      z.object({
+        senhaAtual: z.string().min(1),
+        novaSenha: z.string().min(8, 'a nova senha deve ter pelo menos 8 caracteres').max(200),
+      }),
+      req.body,
+    );
+    const [l] = await banco.query<{ hash_senha: string }>('SELECT hash_senha FROM usuario WHERE id = $1', [u.id]);
+    if (!l || !(await conferirSenha(senhaAtual, l.hash_senha))) throw new ErroHttp(400, 'a senha atual não confere');
+    const tokenAtual = hashToken(req.headers.authorization!.slice(7).trim());
+    await banco.transacao(async (tx) => {
+      await tx.query('UPDATE usuario SET hash_senha = $2 WHERE id = $1', [u.id, await gerarHashSenha(novaSenha)]);
+      await tx.query('DELETE FROM sessao WHERE usuario_id = $1 AND hash_token <> $2', [u.id, tokenAtual]);
+    });
+    return { ok: true };
   });
 }

@@ -170,6 +170,12 @@ Duas formas:
 
 ## 7. Trocar o gateway de pagamento (quando a cliente escolher)
 
+**Para ir ao ar antes de integrar o banco (doc 32, 08/12/2026): `PAGAMENTO_GATEWAY=pix-manual`.**
+- A Ketlyn cadastra a chave Pix em **Dados da loja** (menu Administração). O site mostra um QR Pix de verdade com o valor do pedido e o identificador `CKPEDIDO<nº>`.
+- Quando o Pix cai na conta, ela (ADMIN) clica **Confirmar recebimento do Pix** em Pedidos do site: o pedido vira "Pago" e o estoque baixa.
+- A reserva espera 60 minutos. Se o Pix chegar depois, ainda dá para confirmar (o painel avisa se o estoque ficou negativo).
+- Cartão fica desligado no site até o banco/gateway ser integrado.
+
 Hoje só existe o `simulado`: nenhum dinheiro é cobrado. No servidor, o botão "Simular pagamento aprovado" fica **bloqueado pelo Caddy** (`SIMULAR_PAGAMENTO=bloqueado`). Para uma apresentação, use `SIMULAR_PAGAMENTO=liberado` e `dc up -d web`.
 
 **Enquanto o gateway for o simulado, decida com a cliente se a loja fica no ar com pedidos reais** (pedido "pago" na retirada) ou em modo demonstração (`LOJA_API_URL=` vazio no `.env`, depois `dc up -d --build web`).

@@ -3,6 +3,7 @@ import {
   FUSO_LOJA,
   PRAZO_RESERVA_MINUTOS,
   ROTULO_STATUS_PEDIDO,
+  formatarReais,
   STATUS_PEDIDO,
   UNIDADES,
   ehUnidade,
@@ -28,7 +29,8 @@ import type { FastifyBaseLogger } from 'fastify';
 import { iso, num, type Banco, type Executor } from './banco.ts';
 import { codigoPg } from './errosBanco.ts';
 import { ErroHttp, ErroIntegridade, type UsuarioSessao } from './http.ts';
-import type { GatewayPagamento, StatusCobranca } from './pagamento/gateway.ts';
+import { formasAceitas, type GatewayPagamento, type StatusCobranca } from './pagamento/gateway.ts';
+import { lerConfigLoja, type ConfigLoja } from './configLoja.ts';
 import { aplicarMovimentacao } from './rotas/estoque.ts';
 import { paraJsonb } from './rotas/vendas.ts';
 import { uuidv7 } from './util.ts';
@@ -164,7 +166,15 @@ function pedidoPainel(l: LinhaPedido, itens: LinhaItem[], eventos: LinhaEvento[]
     cancelamento: l.cancelado_em
       ? { motivo: l.cancelado_motivo, por: l.cancelado_por_nome, em: iso(l.cancelado_em) }
       : null,
-    cobranca: { gateway: l.gateway, id: l.cobranca_id, simulada: cobranca?.simulada ?? false },
+    cobranca: {
+      gateway: l.gateway,
+      id: l.cobranca_id,
+      simulada: cobranca?.simulada ?? false,
+      confirmacaoManual: cobranca?.tipo === 'PIX' && cobranca.confirmacaoManual === true,
+    },
+    /** Pix pela chave ainda não confirmado (aguardando ou com reserva vencida): mostra "Confirmar recebimento". */
+    podeConfirmarPagamento:
+      cobranca?.tipo === 'PIX' && cobranca.confirmacaoManual === true && (l.status === 'AGUARDANDO_PAGAMENTO' || l.status === 'EXPIRADO'),
     proximosStatus: proximosStatusDaLoja(l.status, l.entrega_tipo),
     eventos: eventos.map((e) => ({
       de: e.de,
@@ -388,9 +398,23 @@ export async function criarPedido(
   const existente = await idPorIdempotencia(banco, novo.idempotencia);
   if (existente) return { tipo: 'JA_EXISTIA', ...(await comCobranca(banco, gateway, existente, log)) };
 
+  // Regras da loja (doc 32, itens A e B): forma de pagamento do gateway, retirada/entrega ligadas, pedido mínimo, taxa.
+  if (!formasAceitas(gateway).includes(novo.pagamento)) {
+    throw new ErroValorInvalido(
+      novo.pagamento === 'CARTAO' ? 'o cartão ainda não está disponível no site; pague com Pix' : 'forma de pagamento indisponível',
+    );
+  }
+  const config = await lerConfigLoja(banco);
+  if (novo.entrega.tipo === 'ENTREGA' && !config.entregaAtiva) {
+    throw new ErroValorInvalido('a loja não está fazendo entrega pelo site no momento; escolha retirar na loja');
+  }
+  if (novo.entrega.tipo === 'RETIRADA' && !config.retiradaAtiva) {
+    throw new ErroValorInvalido('a retirada na loja está desligada no momento; escolha entrega');
+  }
+
   let criado: { id: string } | { indisponiveis: { produtoId: string; nome: string | null }[] };
   try {
-    criado = await banco.transacao((tx) => reservarECriar(tx, gateway, novo));
+    criado = await banco.transacao((tx) => reservarECriar(tx, gateway, novo, config));
   } catch (erro) {
     // Mesmo pedido enviado duas vezes ao mesmo tempo: o segundo cai na UNIQUE da idempotência.
     if (codigoPg(erro) !== '23505') throw erro;
@@ -407,7 +431,7 @@ async function idPorIdempotencia(db: Executor, idempotencia: string): Promise<st
   return l?.id ?? null;
 }
 
-async function reservarECriar(tx: Executor, gateway: GatewayPagamento, novo: NovoPedidoOnline) {
+async function reservarECriar(tx: Executor, gateway: GatewayPagamento, novo: NovoPedidoOnline, config: ConfigLoja) {
   await expirarVencidos(tx);
   const ids = [...new Set(novo.itens.map((i) => i.produtoId.toLowerCase()))].sort();
   // Garante a linha de saldo (produto sem nenhuma movimentação) para poder travá-la.
@@ -456,7 +480,14 @@ async function reservarECriar(tx: Executor, gateway: GatewayPagamento, novo: Nov
     return { p, unidade, preco, q: pedido.quantidadeMilesimos, total: totalItem({ unidade, quantidadeMilesimos: pedido.quantidadeMilesimos, precoUnitarioCentavos: preco }) };
   });
   const subtotal = calculados.reduce((s, c) => s + c.total, 0);
-  const taxa = taxaEntregaProvisoria(novo.entrega.tipo);
+  if (subtotal < config.pedidoMinimoCentavos) {
+    throw new ErroValorInvalido(`o pedido mínimo do site é ${formatarReais(config.pedidoMinimoCentavos)}`);
+  }
+  // Taxa única definida pela loja; sem ela, a fórmula provisória (Q-040).
+  const taxa =
+    novo.entrega.tipo === 'ENTREGA' && config.taxaEntregaFixaCentavos !== null
+      ? config.taxaEntregaFixaCentavos
+      : taxaEntregaProvisoria(novo.entrega.tipo);
   const id = uuidv7();
   const endereco = novo.entrega.tipo === 'ENTREGA' ? novo.entrega.endereco.trim() : null;
   const observacao = novo.observacao?.trim() || null;
@@ -478,7 +509,7 @@ async function reservarECriar(tx: Executor, gateway: GatewayPagamento, novo: Nov
       observacao,
       subtotal,
       subtotal + taxa,
-      PRAZO_RESERVA_MINUTOS,
+      gateway.prazoReservaMinutos ?? PRAZO_RESERVA_MINUTOS,
       gateway.nome,
     ],
   );
@@ -590,6 +621,7 @@ export async function confirmarPagamento(
   banco: Banco,
   gatewayNome: string,
   cobrancaId: string,
+  quem: Quem = { origem: 'GATEWAY' },
 ): Promise<'CONFIRMADO' | 'JA_CONFIRMADO' | 'ESTORNO_PENDENTE' | 'DESCONHECIDA'> {
   return banco.transacao(async (tx) => {
     const [p] = await tx.query<{ id: string; numero: number; status: StatusPedido; pago_em: unknown }>(
@@ -609,7 +641,7 @@ export async function confirmarPagamento(
         p.id,
         'CANCELADO',
         'CANCELADO',
-        { origem: 'GATEWAY' },
+        quem,
         'pagamento recebido de pedido já cancelado: devolver ao cliente (estorno manual, Q-015)',
       );
       await registrarConflitoPedido(tx, p.id, 'PAGAMENTO_PEDIDO_CANCELADO', `pedido do site nº ${num(p.numero)} foi pago depois de cancelado: estornar o pagamento`);
@@ -626,20 +658,24 @@ export async function confirmarPagamento(
         motivo: `pedido do site nº ${num(p.numero)}`,
         origemTipo: ORIGEM_PEDIDO,
         origemId: p.id,
-        usuarioId: null,
+        usuarioId: quem.origem === 'USUARIO' ? quem.usuarioId : null,
       });
       if (saldo < 0) {
         await registrarConflitoPedido(tx, p.id, 'ESTOQUE_NEGATIVO', `${i.nome_snapshot}: saldo ficou ${saldo} milésimos (pedido do site nº ${num(p.numero)})`);
       }
     }
-    await tx.query(`UPDATE pedido_online SET status = 'PAGO', pago_em = now(), atualizado_em = now() WHERE id = $1`, [p.id]);
+    await tx.query(
+      `UPDATE pedido_online SET status = 'PAGO', pago_em = now(), confirmado_por = $2, atualizado_em = now() WHERE id = $1`,
+      [p.id, quem.origem === 'USUARIO' ? quem.usuarioId : null],
+    );
+    const como = quem.origem === 'USUARIO' ? 'pagamento confirmado pela loja (Pix pela chave)' : 'pagamento confirmado no gateway';
     await registrarEvento(
       tx,
       p.id,
       p.status,
       'PAGO',
-      { origem: 'GATEWAY' },
-      expirado ? 'pagamento confirmado depois de a reserva expirar (Q-010): conferir o estoque' : 'pagamento confirmado no gateway',
+      quem,
+      expirado ? `${como} depois de a reserva expirar (Q-010): conferir o estoque` : como,
     );
     return 'CONFIRMADO';
   });
@@ -698,6 +734,27 @@ export async function mudarStatus(
     );
     await registrarEvento(tx, id, p.status, 'CANCELADO', quem, estornar ? `${motivo} — estorno do pagamento pendente (Q-015)` : motivo);
   });
+}
+
+/**
+ * Pix pela chave (gateway com confirmação manual; doc 32 item B): a loja viu o dinheiro no extrato e confirma.
+ * Segue o MESMO caminho do aviso do gateway (confirmarPagamento), registrando quem confirmou. Idempotente.
+ */
+export async function confirmarPagamentoManual(
+  banco: Banco,
+  gateway: GatewayPagamento,
+  pedidoId: string,
+  usuario: UsuarioSessao,
+): Promise<void> {
+  if (!gateway.confirmacaoManual) {
+    throw new ErroHttp(409, 'com o banco integrado, o pagamento é confirmado automaticamente pelo banco');
+  }
+  const p = await linhaPedido(banco, pedidoId);
+  if (!p) throw new ErroHttp(404, 'pedido não encontrado');
+  if (p.gateway !== gateway.nome || !p.cobranca_id) {
+    throw new ErroHttp(409, 'este pedido não tem Pix pela chave para confirmar');
+  }
+  await confirmarPagamento(banco, gateway.nome, p.cobranca_id, { origem: 'USUARIO', usuarioId: usuario.id });
 }
 
 /** Id da cobrança do pedido: undefined = pedido não existe; null = ainda sem cobrança. */

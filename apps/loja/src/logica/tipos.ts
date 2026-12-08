@@ -30,9 +30,26 @@ export interface ProdutoLoja {
   situacao: 'DISPONIVEL' | 'ESGOTADO';
 }
 
+/** Dados preenchidos pela loja na retaguarda (doc 32 item A). O catálogo de exemplo traz só o nome. */
+export interface DadosLoja {
+  nome: string;
+  descricao?: string | null;
+  whatsapp?: string | null;
+  endereco?: string | null;
+  horario?: string | null;
+  cnpj?: string | null;
+  politicaTroca?: string | null;
+  pagamentos?: string[];
+  retiradaAtiva?: boolean;
+  entregaAtiva?: boolean;
+  taxaEntregaCentavos?: number | null;
+  pedidoMinimoCentavos?: number;
+  entregaObservacao?: string | null;
+}
+
 export interface CatalogoLoja {
   geradoEm: string;
-  loja: { nome: string };
+  loja: DadosLoja;
   categorias: string[];
   produtos: ProdutoLoja[];
 }

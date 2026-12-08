@@ -4,6 +4,7 @@ import { STATUS_PEDIDO } from '@frutas/dominio';
 import { exigir, parametroId, validar } from '../http.ts';
 import {
   buscarPedidoPainel,
+  confirmarPagamentoManual,
   expirarReservasVencidas,
   listarPedidosPainel,
   mudarStatus,
@@ -15,7 +16,7 @@ import {
  * PROVISÓRIO, doc 16 §16.8). Lógica em ../pedidosOnline.ts.
  */
 export async function rotasPedidos(app: FastifyInstance): Promise<void> {
-  const { banco } = app;
+  const { banco, gateway } = app;
 
   /** Lista para o painel (mais recentes primeiro, até 200), com telefone, endereço, itens e histórico. */
   app.get('/api/pedidos', async (req) => {
@@ -58,6 +59,14 @@ export async function rotasPedidos(app: FastifyInstance): Promise<void> {
       req.body,
     );
     await mudarStatus(banco, id, d.status, d.motivo, usuario);
+    return buscarPedidoPainel(banco, id);
+  });
+
+  /** Pix pela chave (doc 32 item B): a loja confirma que o dinheiro caiu. Só ADMIN (provisório). Idempotente. */
+  app.post('/api/pedidos/:id/confirmar-pagamento', async (req) => {
+    const usuario = exigir(req, 'pedido.confirmar_pagamento');
+    const { id } = validar(parametroId, req.params);
+    await confirmarPagamentoManual(banco, gateway, id, usuario);
     return buscarPedidoPainel(banco, id);
   });
 }

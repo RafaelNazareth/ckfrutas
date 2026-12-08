@@ -12,3 +12,4 @@ export * from './pedidoOnline.ts';
 export * from './relatorios.ts';
 export * from './importacao.ts';
 export * from './movimentosCaixa.ts';
+export * from './pix.ts';

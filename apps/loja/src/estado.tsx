@@ -1,3 +1,4 @@
+import { aplicarDadosLoja } from './loja.ts';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { gravarCarrinho, gravarPedidos, lerCarrinho, lerPedidos } from './armazenamento.ts';
 import { alterarQuantidade, definirQuantidade, linhasDoCarrinho, quantidadeInicial, repetirItens, subtotal, textoQuantidade, type LinhaCarrinho } from './logica/carrinho.ts';
@@ -63,7 +64,10 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
 
   const recarregarCatalogo = useCallback(async () => {
     try {
-      setCatalogo(await servico.catalogo());
+      const c = await servico.catalogo();
+      // Antes do setCatalogo: a tela redesenhada já lê os dados novos da loja.
+      aplicarDadosLoja(c.loja);
+      setCatalogo(c);
       setErro(null);
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível carregar os produtos');

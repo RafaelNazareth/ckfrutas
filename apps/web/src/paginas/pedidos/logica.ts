@@ -27,6 +27,8 @@ export interface PedidoPainel extends Omit<PedidoPublico, 'cliente' | 'itens'> {
   cancelamento: { motivo: string; quando?: string; por?: string | null } | null;
   proximosStatus: StatusPedido[];
   eventos: EventoPedido[];
+  /** Pix pela chave ainda não confirmado: mostra "Confirmar recebimento do Pix" (doc 32 item B). */
+  podeConfirmarPagamento?: boolean;
 }
 
 export interface ResumoPedidos {

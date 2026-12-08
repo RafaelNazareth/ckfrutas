@@ -49,7 +49,25 @@ export function PaginaSobre() {
       <h2>Privacidade</h2>
       <p>Usamos seu nome, WhatsApp e endereço só para separar, entregar e avisar sobre o seu pedido. Os dados do cartão são digitados na página segura do banco e nunca passam pela loja.</p>
 
-      {MODO_DEMONSTRACAO && (
+      {LOJA.politicaTroca && (
+        <>
+          <h2>Trocas</h2>
+          <p style={{ whiteSpace: 'pre-line' }}>{LOJA.politicaTroca}</p>
+        </>
+      )}
+
+      {(LOJA.endereco || LOJA.horario || LOJA.cnpj) && (
+        <>
+          <h2>Contato</h2>
+          <ul>
+            {LOJA.endereco && <li>{LOJA.endereco}</li>}
+            {LOJA.horario && <li>{LOJA.horario}</li>}
+            {LOJA.cnpj && <li>CNPJ {LOJA.cnpj}</li>}
+          </ul>
+        </>
+      )}
+
+      {MODO_DEMONSTRACAO && !LOJA.politicaTroca && (
         <>
           <h2>Trocas e contato</h2>
           <p className="a-definir">Política de troca, endereço, horários, CNPJ e WhatsApp da loja entram aqui quando a {LOJA.nome} informar.</p>

@@ -15,6 +15,7 @@ import { rotasLoja } from './rotas/loja.ts';
 import { rotasPedidos } from './rotas/pedidos.ts';
 import { rotasRelatorios } from './rotas/relatorios.ts';
 import { rotasCaixa } from './rotas/caixa.ts';
+import { rotasConfigLoja } from './rotas/configLoja.ts';
 import { gatewayPorNome, type GatewayPagamento } from './pagamento/gateway.ts';
 
 export interface OpcoesApp {
@@ -32,6 +33,7 @@ export async function criarApp({ banco, logger = false, gateway }: OpcoesApp): P
   const confiarProxy = process.env.CONFIAR_PROXY === 'sim' ? (_endereco: string, salto: number) => salto < 1 : false;
   const app = Fastify({ logger, bodyLimit: 1_000_000, trustProxy: confiarProxy });
   app.decorate('banco', banco);
+  gatewayEscolhido.usarBanco?.(banco);
   app.decorate('gateway', gatewayEscolhido);
   app.decorateRequest('usuario', null);
 
@@ -119,6 +121,7 @@ export async function criarApp({ banco, logger = false, gateway }: OpcoesApp): P
   await app.register(rotasPedidos);
   await app.register(rotasRelatorios);
   await app.register(rotasCaixa);
+  await app.register(rotasConfigLoja);
 
   return app;
 }

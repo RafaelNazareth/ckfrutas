@@ -3,6 +3,8 @@ import { UNIDADES, ehUnidade, situacaoNoSite, type CobrancaPublica, type PedidoP
 import { num } from '../banco.ts';
 import { ErroHttp, ErroIntegridade } from '../http.ts';
 import { fotoUrlDaLinha, PREFIXO_URL_FOTO, sqlFotoUrl } from '../fotos.ts';
+import { configPublica, lerConfigLoja, type ConfigLojaPublica } from '../configLoja.ts';
+import { formasAceitas } from '../pagamento/gateway.ts';
 import {
   cobrancaIdDoPedido,
   criarPedido,
@@ -23,7 +25,6 @@ import {
  * (UUID) acompanha — NUNCA há listagem pública; o webhook do gateway é só um aviso (o status é consultado no gateway).
  */
 
-const NOME_LOJA = 'CK Frutas';
 const ROTA_CATALOGO = '/api/loja/catalogo';
 const ROTA_PEDIDOS = '/api/loja/pedidos';
 const ROTA_PEDIDO = '/api/loja/pedidos/:codigo';
@@ -63,7 +64,8 @@ export interface ProdutoCatalogo {
 
 export interface CatalogoLoja {
   geradoEm: string;
-  loja: { nome: string };
+  /** Dados preenchidos pela loja (doc 32 item A). Nunca a chave Pix. */
+  loja: ConfigLojaPublica;
   categorias: string[];
   produtos: ProdutoCatalogo[];
 }
@@ -159,7 +161,8 @@ export async function rotasLoja(app: FastifyInstance): Promise<void> {
     );
 
     reply.header('cache-control', 'public, max-age=60');
-    return { geradoEm: new Date().toISOString(), loja: { nome: NOME_LOJA }, categorias, produtos };
+    const loja = configPublica(await lerConfigLoja(banco), formasAceitas(gateway));
+    return { geradoEm: new Date().toISOString(), loja, categorias, produtos };
   });
 
   /**

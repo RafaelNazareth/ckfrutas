@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, mensagemDeErro } from '../../api/cliente.ts';
 import { AreaTexto, Aviso, Botao, CabecalhoPagina, Carregando, FotoProduto, Modal, useAvisos } from '../../componentes/index.ts';
 import { useConsulta } from '../../ganchos/useConsulta.ts';
+import { useSessao } from '../../sessao/sessao.tsx';
 import { formatarDataHora, formatarDinheiro, formatarHora, formatarQuantidade } from '../../formatos.ts';
 import type { StatusPedido } from '@frutas/dominio';
 import {
@@ -35,6 +36,7 @@ export function PaginaPedidos() {
   const [motivo, setMotivo] = useState('');
   const [mudando, setMudando] = useState<string | null>(null);
   const avisos = useAvisos();
+  const { pode } = useSessao();
 
   const { recarregar: recarregarLista } = lista;
   const { recarregar: recarregarResumo } = resumo;
@@ -51,6 +53,24 @@ export function PaginaPedidos() {
     try {
       await api('POST', `/api/pedidos/${p.id}/status`, { status, ...(motivoCancelamento ? { motivo: motivoCancelamento } : {}) });
       avisos.sucesso(`Pedido nº ${p.numero}: ${ROTULO_ACAO[status]?.toLowerCase() ?? 'atualizado'}`);
+      recarregarLista();
+      recarregarResumo();
+    } catch (e) {
+      avisos.erro(mensagemDeErro(e));
+    } finally {
+      setMudando(null);
+    }
+  }
+
+  async function confirmarPix(p: PedidoPainel) {
+    const ok = window.confirm(
+      `Confirma que o Pix de ${formatarDinheiro(p.totalCentavos)} do pedido nº ${p.numero} (procure CKPEDIDO${p.numero} no extrato) caiu na conta?`,
+    );
+    if (!ok) return;
+    setMudando(p.id);
+    try {
+      await api('POST', `/api/pedidos/${p.id}/confirmar-pagamento`);
+      avisos.sucesso(`Pedido nº ${p.numero}: pagamento confirmado. Já pode separar.`);
       recarregarLista();
       recarregarResumo();
     } catch (e) {
@@ -212,6 +232,14 @@ export function PaginaPedidos() {
                   <a className="botao botao--discreto" href={whatsAviso} target="_blank" rel="noreferrer">
                     Enviar no WhatsApp
                   </a>
+                </div>
+              )}
+
+              {p.podeConfirmarPagamento && pode('pedido.confirmar_pagamento') && (
+                <div className={css.acoes}>
+                  <Botao icone="dinheiro" carregando={mudando === p.id} onClick={() => void confirmarPix(p)}>
+                    Confirmar recebimento do Pix
+                  </Botao>
                 </div>
               )}
 

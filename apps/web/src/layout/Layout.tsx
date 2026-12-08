@@ -8,6 +8,7 @@ import { NOME_EMPRESA } from '../marca.ts';
 import { paginaInicial } from '../sessao/destino.ts';
 import { useNovosPedidos } from './useNovosPedidos.ts';
 import { BotaoTema } from '../tema/BotaoTema.tsx';
+import { ModalMinhaSenha } from '../paginas/configuracoes/index.tsx';
 
 interface ItemMenu {
   para: string;
@@ -51,7 +52,10 @@ export const GRUPOS_MENU: readonly GrupoMenu[] = [
   },
   {
     titulo: 'Administração',
-    itens: [{ para: '/usuarios', rotulo: 'Usuários', icone: 'chave', acao: 'usuario.gerenciar' }],
+    itens: [
+      { para: '/usuarios', rotulo: 'Usuários', icone: 'chave', acao: 'usuario.gerenciar' },
+      { para: '/configuracoes', rotulo: 'Dados da loja', icone: 'casa', acao: 'loja.configurar' },
+    ],
   },
 ];
 
@@ -62,6 +66,7 @@ const NOME_PERFIL = { ADMIN: 'Administração', OPERADOR: 'Operação', CONSULTA
 
 export function Layout() {
   const { usuario, pode, sair } = useSessao();
+  const [senhaAberta, setSenhaAberta] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
   const local = useLocation();
   const online = useOnline();
@@ -132,10 +137,10 @@ export function Layout() {
             <span className="menu__avatar" aria-hidden="true">
               {iniciais(usuario.nome)}
             </span>
-            <span className="menu__quem">
+            <button type="button" className="menu__quem" onClick={() => setSenhaAberta(true)} title="Trocar minha senha">
               <span className="menu__nome">{usuario.nome}</span>
-              <span className="menu__perfil">{NOME_PERFIL[usuario.perfil]}</span>
-            </span>
+              <span className="menu__perfil">{NOME_PERFIL[usuario.perfil]} · trocar senha</span>
+            </button>
             <button type="button" className="menu__sair" onClick={() => void sair()} aria-label="Sair" title="Sair">
               <Icone nome="sair" tamanho={20} />
             </button>
@@ -143,6 +148,7 @@ export function Layout() {
         )}
       </nav>
       <div className="menu__fundo" onClick={fecharMenu} aria-hidden="true" />
+      <ModalMinhaSenha aberto={senhaAberta} aoFechar={() => setSenhaAberta(false)} />
 
       <div className="area">
         <header className="barra-topo">

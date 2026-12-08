@@ -21,3 +21,4 @@ docs/IDEIAS_FUTURAS.md
 .claude/scheduled_tasks.lock
 # Fotos que a cliente mandou pelo WhatsApp (balança com selo do INMETRO, equipamentos da loja): não publicar.
 img/WhatsApp Image*
+.claude/worktrees/

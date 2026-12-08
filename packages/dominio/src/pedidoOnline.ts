@@ -129,7 +129,15 @@ export interface PedidoPublico {
 }
 
 export type CobrancaPublica =
-  | { gateway: string; tipo: 'PIX'; copiaECola: string; expiraEm: string; simulada: boolean }
+  | {
+      gateway: string;
+      tipo: 'PIX';
+      copiaECola: string;
+      expiraEm: string;
+      simulada: boolean;
+      /** Pix pela chave da loja (doc 32, item B): quem confirma o recebimento é a loja, no painel. */
+      confirmacaoManual?: boolean;
+    }
   | { gateway: string; tipo: 'CARTAO'; urlPagamento: string | null; simulada: boolean };
 
 /** Validação do corpo do POST /api/loja/pedidos (antes de olhar o banco). */

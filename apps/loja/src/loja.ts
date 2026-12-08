@@ -1,16 +1,80 @@
+import { taxaEntregaProvisoria } from '@frutas/dominio';
+import type { DadosLoja } from './logica/tipos.ts';
+
 /**
- * Dados de contato da loja mostrados no site. Ainda não informados pela cliente (doc 20 §3.9, item 10):
- * enquanto estiverem `null`, o site simplesmente não mostra aquele dado (nada de "a definir" para o comprador).
+ * Dados da loja mostrados no site. Vêm do catálogo (GET /api/loja/catalogo → `loja`), preenchidos pela cliente em
+ * "Dados da loja" na retaguarda (doc 32, item A). Enquanto um dado estiver `null`, o site não mostra aquele dado
+ * (nada de "a definir" para o comprador). No catálogo de exemplo (sem API) só vem o nome.
  */
-export const LOJA = {
+interface EstadoLoja {
+  nome: string;
+  descricao: string;
+  /** Só dígitos com DDD, ex.: '11988887777'. */
+  whatsapp: string | null;
+  endereco: string | null;
+  horario: string | null;
+  cnpj: string | null;
+  politicaTroca: string | null;
+  pagamentos: string[];
+  retiradaAtiva: boolean;
+  entregaAtiva: boolean;
+  /** null = fórmula provisória por distância (Q-040). */
+  taxaEntregaCentavos: number | null;
+  pedidoMinimoCentavos: number;
+  entregaObservacao: string | null;
+}
+
+const PADRAO: EstadoLoja = {
   nome: 'CK Frutas',
   descricao: 'Distribuidora de frutas frescas e congeladas',
-  /** Só dígitos com DDD, ex.: '11988887777'. */
-  whatsapp: null as string | null,
-  endereco: null as string | null,
-  horario: null as string | null,
-  cnpj: null as string | null,
+  whatsapp: null,
+  endereco: null,
+  horario: null,
+  cnpj: null,
+  politicaTroca: null,
+  pagamentos: ['PIX', 'CARTAO'],
+  retiradaAtiva: true,
+  entregaAtiva: true,
+  taxaEntregaCentavos: null,
+  pedidoMinimoCentavos: 0,
+  entregaObservacao: null,
 };
+
+/** Lido direto pelos componentes; atualizado a cada carga do catálogo (o catálogo novo redesenha a tela). */
+export const LOJA: EstadoLoja = { ...PADRAO };
+
+export function aplicarDadosLoja(d: DadosLoja): void {
+  Object.assign(LOJA, PADRAO, {
+    nome: d.nome || PADRAO.nome,
+    descricao: d.descricao ?? PADRAO.descricao,
+    whatsapp: d.whatsapp ?? null,
+    endereco: d.endereco ?? null,
+    horario: d.horario ?? null,
+    cnpj: d.cnpj ?? null,
+    politicaTroca: d.politicaTroca ?? null,
+    pagamentos: d.pagamentos?.length ? [...d.pagamentos] : PADRAO.pagamentos,
+    retiradaAtiva: d.retiradaAtiva ?? true,
+    entregaAtiva: d.entregaAtiva ?? true,
+    taxaEntregaCentavos: d.taxaEntregaCentavos ?? null,
+    pedidoMinimoCentavos: d.pedidoMinimoCentavos ?? 0,
+    entregaObservacao: d.entregaObservacao ?? null,
+  });
+}
+
+export function opcoesDoSite() {
+  return {
+    pix: LOJA.pagamentos.includes('PIX'),
+    cartao: LOJA.pagamentos.includes('CARTAO'),
+    retirada: LOJA.retiradaAtiva,
+    entrega: LOJA.entregaAtiva,
+  };
+}
+
+/** Taxa mostrada no site: a taxa única da loja ou, sem ela, a fórmula provisória (a API calcula igual). */
+export function taxaEntregaSite(tipo: 'RETIRADA' | 'ENTREGA'): number {
+  if (tipo === 'RETIRADA') return 0;
+  return LOJA.taxaEntregaCentavos ?? taxaEntregaProvisoria('ENTREGA');
+}
 
 export function linkWhatsAppLoja(texto: string): string | null {
   return LOJA.whatsapp ? `https://wa.me/55${LOJA.whatsapp}?text=${encodeURIComponent(texto)}` : null;

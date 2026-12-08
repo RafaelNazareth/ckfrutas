@@ -38,6 +38,10 @@ export const ACOES = {
   'caixa.movimentar': { perfis: ['ADMIN', 'OPERADOR'], pendente: true, descricao: 'Abrir o caixa, fazer sangria e suprimento' },
   // PROVISÓRIO: doc 19 item 4 — quem fecha o caixa e se a diferença bloqueia (doc 24).
   'caixa.fechar': { perfis: ['ADMIN', 'OPERADOR'], pendente: true, descricao: 'Fechar o caixa e conferir o dinheiro da gaveta' },
+  // Doc 32 item A: dados da loja, chave Pix e regras de entrega preenchidos pela própria cliente.
+  'loja.configurar': { perfis: ['ADMIN'], pendente: false, descricao: 'Alterar dados da loja, chave Pix e regras de entrega' },
+  // PROVISÓRIO (doc 32 item B; regra "na dúvida o operador não mexe em dinheiro"): quem confirma o Pix recebido.
+  'pedido.confirmar_pagamento': { perfis: ['ADMIN'], pendente: true, descricao: 'Confirmar que o Pix do pedido do site caiu na conta' },
 } as const satisfies Record<string, RegraAcao>;
 
 export type Acao = keyof typeof ACOES;
