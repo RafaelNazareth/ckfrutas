@@ -71,6 +71,8 @@ services:
       args:
         # A loja fala com a API no próprio domínio dela (Caddy repassa /api). Vazio = loja em DEMONSTRAÇÃO.
         VITE_API_URL: ${LOJA_API_URL-https://${DOMINIO_LOJA}}
+        # Link do site na mensagem do "Avise-me quando chegar" (retaguarda).
+        VITE_SITE_URL: https://${DOMINIO_LOJA}/
     image: frutas-web:${VERSAO:-atual}
     restart: unless-stopped
     depends_on:

@@ -56,8 +56,8 @@ export function CartaoProduto({ produto: p, prioridade = false }: { produto: Pro
       </div>
       <div className="produto__acao">
         {esgotado ? (
-          <button type="button" className="produto__adicionar" disabled>
-            Indisponível
+          <button type="button" className="produto__adicionar produto__avise" onClick={() => abrirProduto(p)} aria-label={`Avise-me quando ${p.nome} chegar`}>
+            Avise-me
           </button>
         ) : qtd > 0 ? (
           <Quantidade produto={p} milesimos={qtd} aoMudar={(d) => mudar(p, d)} variante="escura" />

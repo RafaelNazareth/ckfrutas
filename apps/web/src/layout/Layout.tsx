@@ -32,6 +32,7 @@ export const GRUPOS_MENU: readonly GrupoMenu[] = [
       { para: '/vendas', rotulo: 'Vendas do dia', icone: 'dinheiro', acao: 'consulta.vendas' },
       { para: '/pedidos', rotulo: 'Pedidos do site', icone: 'caminhao', acao: 'pedido.gerenciar' },
       { para: '/relatorios', rotulo: 'Relatórios', icone: 'grafico', acao: 'consulta.relatorios' },
+      { para: '/avise-me', rotulo: 'Avise-me', icone: 'lista', acao: 'pedido.gerenciar' },
     ],
   },
   {

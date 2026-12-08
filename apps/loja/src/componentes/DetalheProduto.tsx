@@ -6,6 +6,7 @@ import { slugCategoria } from '../logica/busca.ts';
 import { MAXIMO_POR_ITEM, passoDe, quantidadeInicial } from '../logica/carrinho.ts';
 import type { ProdutoLoja } from '../logica/tipos.ts';
 import { Preco } from './CartaoProduto.tsx';
+import { AviseMe } from './AviseMe.tsx';
 import { Foto } from './Foto.tsx';
 import { IconeBalanca, IconeFechar } from './Icones.tsx';
 import { Janela } from './Janela.tsx';
@@ -63,7 +64,7 @@ function Conteudo({ p }: { p: ProdutoLoja }) {
         )}
 
         {esgotado ? (
-          <p className="aviso">Esgotado no momento. Volte mais tarde: a vitrine se atualiza sozinha.</p>
+          <AviseMe produto={p} />
         ) : (
           <div className="detalhe__compra">
             <div className="detalhe__linha">

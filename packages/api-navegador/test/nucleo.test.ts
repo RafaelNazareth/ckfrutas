@@ -161,6 +161,29 @@ describe('API real no navegador (Fastify de bolso + shims)', () => {
     expect(((await pago.json()) as { pedido: { status: string } }).pedido.status).toBe('PAGO');
   });
 
+  it('"Avise-me quando chegar": pedido público num esgotado (CORS, limite de corpo) e lista na retaguarda', async () => {
+    const t = await entrar('ketlyn');
+    const cat = (await (await api(`${URL_API}/api/loja/catalogo`)).json()) as { produtos: { id: string }[] };
+    const alvo = cat.produtos[cat.produtos.length - 1]!;
+    await api(`${URL_API}/api/produtos/${alvo.id}/esgotado`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${t}` },
+      body: JSON.stringify({ esgotado: true }),
+    });
+    const corpo = { produtoId: alvo.id, nome: 'Ana', whatsapp: '(11) 98888-7777', aceite: true };
+    const r = await api(`${URL_API}/api/loja/avise-me`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) });
+    expect(r.status, await r.clone().text()).toBe(201);
+    expect(r.headers.get('access-control-allow-origin')).toBe('*');
+    const grande = await api(`${URL_API}/api/loja/avise-me`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...corpo, nome: 'a'.repeat(5000) }),
+    });
+    expect(grande.status).toBe(413);
+    const lista = (await (await api(`${URL_API}/api/avise-me`, { headers: { authorization: `Bearer ${t}` } })).json()) as { produtos: { produtoId: string }[] };
+    expect(lista.produtos.some((p) => p.produtoId === alvo.id)).toBe(true);
+  });
+
   it('GET com content-type JSON e sem corpo funciona (o site manda assim; o Fastify ignora corpo em GET)', async () => {
     const r = await api(`${URL_API}/api/loja/catalogo`, { headers: { 'content-type': 'application/json' } });
     expect(r.status).toBe(200);

@@ -19,6 +19,7 @@ import { PaginaEstoque, PaginaLancarCompra } from './paginas/estoque/index.tsx';
 import { PaginaUsuarios } from './paginas/usuarios/index.tsx';
 import { PaginaCaixa, PaginaVendas } from './paginas/caixa/index.tsx';
 import { PaginaRelatorios } from './paginas/relatorios/index.tsx';
+import { PaginaAviseMe } from './paginas/avise-me/index.tsx';
 
 export function Rotas() {
   return (
@@ -60,6 +61,8 @@ export function Rotas() {
           <Route path="relatorios" element={<ExigirPermissao acao="consulta.relatorios"><PaginaRelatorios /></ExigirPermissao>} />
 
           <Route path="usuarios" element={<ExigirPermissao acao="usuario.gerenciar"><PaginaUsuarios /></ExigirPermissao>} />
+
+          <Route path="avise-me" element={<ExigirPermissao acao="pedido.gerenciar"><PaginaAviseMe /></ExigirPermissao>} />
 
           <Route path="*" element={<EmConstrucao titulo="Página não encontrada" voltarPara="/" descricao="Confira o endereço ou use o menu." />} />
         </Route>

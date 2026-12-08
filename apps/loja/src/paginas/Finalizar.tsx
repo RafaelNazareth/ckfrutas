@@ -9,10 +9,12 @@ import { mascaraTelefone, montarNovoPedido, taxaPrevista, validarDados, type Dad
 import { irPara } from '../rota.ts';
 import { novoId } from '../id.ts';
 import { ErroSemEstoque, servico } from '../servico.ts';
+import { dadosIniciaisDoPedido, dadosParaLembrar, EsquecerDados } from '../componentes/EsquecerDados.tsx';
+import { pedidoParaGuardar } from '../logica/repetir.ts';
 
 export function PaginaFinalizar() {
   const { linhas, carrinho, subtotalCentavos, guardarPedido, esvaziar, catalogo, saiuDoCarrinho, tirarDoCarrinho, recarregarCatalogo, abrirCarrinho } = useLoja();
-  const [d, setD] = useState<DadosPedido>({ nome: '', telefone: '', entrega: 'RETIRADA', endereco: '', pagamento: 'PIX', observacao: '' });
+  const [d, setD] = useState<DadosPedido>(dadosIniciaisDoPedido);
   const [erros, setErros] = useState<ErrosDados>({});
   const [enviando, setEnviando] = useState(false);
   const [erroEnvio, setErroEnvio] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export function PaginaFinalizar() {
     try {
       const itens = carrinho.filter((i) => linhas.some((l) => l.produto.id === i.produtoId));
       const { pedido } = await servico.criarPedido(montarNovoPedido(d, itens, idempotencia.current));
-      guardarPedido({ codigo: pedido.codigo, numero: pedido.numero, criadoEm: pedido.criadoEm, totalCentavos: pedido.totalCentavos });
+      guardarPedido(pedidoParaGuardar(pedido), dadosParaLembrar(d));
       esvaziar();
       irPara(`/pedido/${pedido.codigo}`);
     } catch (e) {
@@ -100,6 +102,7 @@ export function PaginaFinalizar() {
               />
             </Campo>
           </div>
+          <EsquecerDados aoEsquecer={() => setD((x) => ({ ...x, nome: '', telefone: '', endereco: '' }))} />
         </Etapa>
 
         <Etapa numero={2} titulo="Como quer receber?">

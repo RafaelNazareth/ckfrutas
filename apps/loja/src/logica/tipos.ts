@@ -5,6 +5,7 @@
  * Dinheiro em centavos; quantidade em milésimos (1 kg = 1000, 1 un = 1000).
  */
 import type { Unidade } from '@frutas/dominio';
+import type { ItemGuardado } from './repetir.ts';
 export type {
   CobrancaPublica,
   FormaPagamentoOnline,
@@ -48,4 +49,6 @@ export interface PedidoGuardado {
   numero: number;
   criadoEm: string;
   totalCentavos: number;
+  /** Itens com o preço pago ("Pedir de novo"). Pedidos guardados antes de 08/12/2026 não têm: busca no servidor. */
+  itens?: ItemGuardado[];
 }
