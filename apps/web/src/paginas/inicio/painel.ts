@@ -2,7 +2,17 @@
  * Contas do painel inicial (puras, testadas em painel.test.ts).
  * Dinheiro em centavos; quantidade em milésimos.
  */
-import { FORMAS_PAGAMENTO, type FormaPagamento } from '@frutas/dominio';
+import {
+  CANAIS_RELATORIO,
+  FORMAS_PAGAMENTO,
+  ROTULO_CANAL,
+  somarDias,
+  type CanalRelatorio,
+  type DataLocal,
+  type FormaPagamento,
+  type PeriodoRelatorio,
+  type ResumoVendas,
+} from '@frutas/dominio';
 import type { SaldoCliente } from '../../api/tipos.ts';
 import { ROTULO_FORMA } from '../caixa/carrinho.ts';
 
@@ -54,6 +64,28 @@ export function fatiasPorForma(porForma: Record<FormaPagamento, number>): FatiaF
   return formas.filter((f) => (porForma[f] ?? 0) > 0)
     .map((f) => ({ forma: f, rotulo: ROTULO_FORMA[f], valorCentavos: porForma[f], fracao: porForma[f] / total }))
     .sort((a, b) => b.valorCentavos - a.valorCentavos);
+}
+
+/** Últimos 30 dias contando hoje (o painel compara com os 30 dias anteriores, calculados pela API). */
+export function ultimos30Dias(hoje: DataLocal): PeriodoRelatorio {
+  return { de: somarDias(hoje, -29), ate: hoje };
+}
+
+export interface FatiaCanal {
+  canal: CanalRelatorio;
+  rotulo: string;
+  valorCentavos: number;
+  fracao: number;
+}
+
+/** Balcão × atacado × site, na ordem fixa dos canais (barra empilhada do painel). */
+export function fatiasPorCanal(resumo: ResumoVendas): FatiaCanal[] {
+  return CANAIS_RELATORIO.map((c) => ({
+    canal: c,
+    rotulo: ROTULO_CANAL[c],
+    valorCentavos: resumo.canais[c].totalCentavos,
+    fracao: resumo.canais[c].participacao,
+  }));
 }
 
 export function ticketMedio(totalCentavos: number, quantidade: number): number {

@@ -51,7 +51,10 @@ export const GRUPOS_MENU: readonly GrupoMenu[] = [
   },
   {
     titulo: 'Administração',
-    itens: [{ para: '/usuarios', rotulo: 'Usuários', icone: 'chave', acao: 'usuario.gerenciar' }],
+    itens: [
+      { para: '/usuarios', rotulo: 'Usuários', icone: 'chave', acao: 'usuario.gerenciar' },
+      { para: '/despesas', rotulo: 'Despesas', icone: 'dinheiro', acao: 'consulta.relatorios' },
+    ],
   },
 ];
 

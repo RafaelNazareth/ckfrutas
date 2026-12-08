@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { PontoDia } from '@frutas/dominio';
-import { agruparSerie, atalhoDoPeriodo, escalaValores, periodoDoAtalho, textoPeriodo, valorCurto } from './logica.ts';
+import { agruparSerie, atalhoDoPeriodo, escalaValores, periodoDoAtalho, textoPeriodo, textoVariacao, valorCurto } from './logica.ts';
+
+describe('textoVariacao (comparação com o período anterior)', () => {
+  it('alta, queda e estável', () => {
+    expect(textoVariacao(0.125)).toEqual({ texto: '+13%', tom: 'alta' });
+    expect(textoVariacao(-0.4)).toEqual({ texto: '−40%', tom: 'baixa' });
+    expect(textoVariacao(0.001)).toEqual({ texto: '0%', tom: 'igual' });
+  });
+  it('sem base de comparação', () => {
+    expect(textoVariacao(null)).toEqual({ texto: 'sem comparação', tom: 'igual' });
+  });
+});
 
 const HOJE = '2026-11-12';
 
@@ -19,6 +30,12 @@ describe('atalhos de período', () => {
     expect(atalhoDoPeriodo({ de: HOJE, ate: HOJE }, HOJE)).toBe('hoje');
     expect(atalhoDoPeriodo({ de: '2026-10-01', ate: '2026-10-31' }, HOJE)).toBe('mesPassado');
     expect(atalhoDoPeriodo({ de: '2026-10-05', ate: '2026-10-20' }, HOJE)).toBe('personalizado');
+  });
+
+  it('últimos 30 dias e 3 meses (90 dias) terminando hoje', () => {
+    expect(periodoDoAtalho('30dias', HOJE)).toEqual({ de: '2026-10-14', ate: HOJE });
+    expect(periodoDoAtalho('3meses', HOJE)).toEqual({ de: '2026-08-15', ate: HOJE });
+    expect(atalhoDoPeriodo({ de: '2026-10-14', ate: HOJE }, HOJE)).toBe('30dias');
   });
 
   it('texto do período', () => {

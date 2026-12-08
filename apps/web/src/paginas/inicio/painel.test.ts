@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { fatiasPorForma, produtosEmAlerta, resumoFiado, ticketMedio } from './painel.ts';
+import { montarResumo } from '@frutas/dominio';
+import { fatiasPorCanal, fatiasPorForma, produtosEmAlerta, resumoFiado, ticketMedio, ultimos30Dias } from './painel.ts';
+
+describe('últimos 30 dias', () => {
+  it('30 dias contando hoje', () => {
+    expect(ultimos30Dias('2026-12-08')).toEqual({ de: '2026-11-09', ate: '2026-12-08' });
+  });
+  it('fatias por canal na ordem balcão, atacado, site', () => {
+    const r = montarResumo({ BALCAO: { totalCentavos: 2500, quantidade: 5 }, ATACADO: { totalCentavos: 7500, quantidade: 2 } });
+    expect(fatiasPorCanal(r).map((f) => [f.rotulo, f.valorCentavos, f.fracao])).toEqual([
+      ['Balcão', 2500, 0.25],
+      ['Atacado', 7500, 0.75],
+      ['Site', 0, 0],
+    ]);
+  });
+});
 
 const saldo = (nome: string, saldoCentavos: number) => ({
   clienteId: nome,

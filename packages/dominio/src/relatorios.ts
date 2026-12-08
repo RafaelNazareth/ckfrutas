@@ -312,3 +312,42 @@ export function csvDias(serie: readonly PontoDia[]): string {
   linhas.push(['Total', n(soma.BALCAO), n(soma.ATACADO), n(soma.SITE), n(soma.total), { numero: String(soma.qtd) }]);
   return gerarCsv(linhas);
 }
+
+// ---------------------------------------------------------------- indicadores (comparação, à vista × fiado)
+
+/**
+ * Período de comparação: o mesmo número de dias, imediatamente antes (ex.: 01–30/11 → 02–31/10).
+ * PROVISÓRIO (Q-024): a cliente pode preferir "mesmo período do mês/ano passado"; a regra fica só aqui.
+ */
+export function periodoAnterior(p: PeriodoRelatorio): PeriodoRelatorio {
+  const dias = validarPeriodo(p);
+  return { de: somarDias(p.de, -dias), ate: somarDias(p.de, -1) };
+}
+
+/** (atual − anterior) ÷ anterior. Sem base (anterior ≤ 0) → null: a tela mostra "sem comparação". */
+export function variacao(atual: number, anterior: number): number | null {
+  if (anterior <= 0) return null;
+  return (atual - anterior) / anterior;
+}
+
+export interface AVistaFiado {
+  aVistaCentavos: Centavos;
+  fiadoCentavos: Centavos;
+  /** Fração (0..1) do total vendida no fiado. */
+  fracaoFiado: number;
+}
+
+/**
+ * À vista × fiado do período. PROVISÓRIO (Q-024): balcão conforme a forma de pagamento (FIADO = anotado), site
+ * sempre à vista (só entra pedido pago) e atacado sempre fiado (entrega lançada no caderno).
+ */
+export function separarAVistaFiado(e: {
+  balcao: Record<'DINHEIRO' | 'PIX' | 'CARTAO_DEBITO' | 'CARTAO_CREDITO' | 'FIADO', Centavos>;
+  siteCentavos: Centavos;
+  atacadoCentavos: Centavos;
+}): AVistaFiado {
+  const aVistaCentavos = e.balcao.DINHEIRO + e.balcao.PIX + e.balcao.CARTAO_DEBITO + e.balcao.CARTAO_CREDITO + e.siteCentavos;
+  const fiadoCentavos = e.balcao.FIADO + e.atacadoCentavos;
+  const total = aVistaCentavos + fiadoCentavos;
+  return { aVistaCentavos, fiadoCentavos, fracaoFiado: total > 0 ? fiadoCentavos / total : 0 };
+}

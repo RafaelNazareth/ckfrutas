@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
   CANAIS_RELATORIO,
@@ -7,17 +7,19 @@ import {
   MAXIMO_DIAS_RELATORIO,
   ROTULO_CANAL,
   UNIDADES,
+  variacao,
   type CanalRelatorio,
   type OrdemProdutos,
   type ProdutoRelatorio,
 } from '@frutas/dominio';
-import { Aviso, Botao, CabecalhoPagina, Carregando, Icone, useAvisos } from '../../componentes/index.ts';
-import { comQuery, mensagemDeErro } from '../../api/cliente.ts';
+import { Botao, CabecalhoPagina, Carregando, Icone } from '../../componentes/index.ts';
+import { comQuery } from '../../api/cliente.ts';
 import { formatarData, formatarDinheiro, formatarQuantidade, hojeNaLoja, iniciais } from '../../formatos.ts';
 import { useConsulta, type Consulta } from '../../ganchos/useConsulta.ts';
 import { ROTULO_FORMA } from '../caixa/carrinho.ts';
-import { baixarArquivo } from './arquivo.ts';
 import { CLASSE_CANAL, GraficoDias } from './GraficoDias.tsx';
+import { Margem, Resultado } from './Financeiro.tsx';
+import { BotaoCsv, ErroBloco, Variacao } from './pecas.tsx';
 import { ATALHOS, atalhoDoPeriodo, percentual, periodoDoAtalho, textoPeriodo, type Atalho } from './logica.ts';
 import type { RelatorioFiado, RelatorioProdutos, RelatorioVendas } from './tipos.ts';
 import { IconeExtra } from './IconeExtra.tsx';
@@ -212,6 +214,8 @@ export function PaginaRelatorios() {
         </section>
       )}
 
+      {!semVendas && <Margem periodo={periodo} />}
+      <Resultado periodo={periodo} />
     </div>
   );
 }
@@ -257,6 +261,9 @@ function FormPeriodo({ de, ate, hoje, aoAplicar }: { de: string; ate: string; ho
 
 function Resumo({ dados }: { dados: RelatorioVendas }) {
   const { canais, geral } = dados.resumo;
+  const ant = dados.anterior;
+  const tituloComparacao = `Comparado com ${textoPeriodo(ant.periodo)}`;
+  const { aVistaCentavos, fiadoCentavos, fracaoFiado } = dados.aVistaFiado;
   const contagem = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
   const nomeQtd: Record<CanalRelatorio, [string, string]> = {
     BALCAO: ['venda', 'vendas'],
@@ -269,11 +276,21 @@ function Resumo({ dados }: { dados: RelatorioVendas }) {
         <span className={css.indicadorRotulo}>
           <Icone nome="grafico" tamanho={18} />
           Total vendido
+          <Variacao valor={variacao(geral.totalCentavos, ant.resumo.geral.totalCentavos)} titulo={tituloComparacao} />
         </span>
         <span className={`${css.indicadorValor} numero`}>{formatarDinheiro(geral.totalCentavos)}</span>
         <span className={css.indicadorDetalhe}>
           {contagem(geral.quantidade, 'venda', 'vendas')} · ticket médio {formatarDinheiro(geral.ticketMedioCentavos)}
         </span>
+        <span className={css.indicadorDetalhe}>
+          Antes ({textoPeriodo(ant.periodo)}): {formatarDinheiro(ant.resumo.geral.totalCentavos)} · ticket{' '}
+          {formatarDinheiro(ant.resumo.geral.ticketMedioCentavos)}
+        </span>
+        {geral.totalCentavos > 0 && (
+          <span className={css.indicadorDetalhe}>
+            À vista {formatarDinheiro(aVistaCentavos)} · fiado {formatarDinheiro(fiadoCentavos)} ({percentual(fracaoFiado)})
+          </span>
+        )}
         {geral.totalCentavos > 0 && (
           <span className={css.composicao} aria-hidden="true">
             {CANAIS_RELATORIO.filter((c) => canais[c].totalCentavos > 0).map((c) => (
@@ -296,6 +313,9 @@ function Resumo({ dados }: { dados: RelatorioVendas }) {
             <span className={css.indicadorDetalhe}>
               {contagem(r.quantidade, um, varios)}
               {r.quantidade > 0 && <> · ticket {formatarDinheiro(r.ticketMedioCentavos)}</>}
+            </span>
+            <span className={css.indicadorDetalhe}>
+              <Variacao valor={variacao(r.totalCentavos, ant.resumo.canais[c].totalCentavos)} titulo={tituloComparacao} /> vs. antes
             </span>
           </div>
         );
@@ -603,43 +623,5 @@ function QuemDeve({ consulta }: { consulta: Consulta<RelatorioFiado> }) {
         </>
       )}
     </section>
-  );
-}
-
-// ---------------------------------------------------------------- utilidades
-
-function BotaoCsv({ caminho, nome }: { caminho: string; nome: string }) {
-  const avisos = useAvisos();
-  const [baixando, setBaixando] = useState(false);
-  async function baixar() {
-    setBaixando(true);
-    try {
-      await baixarArquivo(caminho, nome);
-    } catch (e) {
-      avisos.erro(mensagemDeErro(e));
-    } finally {
-      setBaixando(false);
-    }
-  }
-  return (
-    <Botao variante="secundario" className={css.botaoCsv} onClick={() => void baixar()} carregando={baixando}>
-      <IconeExtra nome="baixar" />
-      Baixar CSV
-    </Botao>
-  );
-}
-
-function ErroBloco({ mensagem, aoTentar }: { mensagem: ReactNode; aoTentar: () => void }) {
-  return (
-    <Aviso
-      tipo="erro"
-      acao={
-        <Botao variante="secundario" onClick={aoTentar}>
-          Tentar de novo
-        </Botao>
-      }
-    >
-      {mensagem}
-    </Aviso>
   );
 }
