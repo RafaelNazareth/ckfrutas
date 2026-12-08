@@ -25,11 +25,13 @@ FROM deps AS build-front
 # Endereço público da API para a loja. Mesmo domínio da loja (o Caddy repassa /api), então sem CORS.
 # Vazio = loja em modo DEMONSTRAÇÃO (catálogo de exemplo); ver docs/analise/21 e docs/DEPLOY.md.
 ARG VITE_API_URL=""
+# Endereço do site da loja, usado na mensagem pronta do "Avise-me" na retaguarda. Vazio = deduzido (sistema.X → X).
+ARG VITE_SITE_URL=""
 COPY tsconfig.base.json ./
 COPY packages/dominio packages/dominio
 COPY apps/web apps/web
 COPY apps/loja apps/loja
-RUN npm run build -w @frutas/web \
+RUN VITE_SITE_URL="${VITE_SITE_URL}" npm run build -w @frutas/web \
  && VITE_API_URL="${VITE_API_URL}" npm run build -w @frutas/loja
 
 # ---------- 3. dependências de produção da API ----------

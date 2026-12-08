@@ -19,6 +19,7 @@ import { rotasConfigLoja } from './rotas/configLoja.ts';
 import { rotasPermissoes } from './rotas/permissoes.ts';
 import { Permissoes } from './permissoes.ts';
 import { gatewayPorNome, type GatewayPagamento } from './pagamento/gateway.ts';
+import { rotasAviseMe } from './rotas/aviseMe.ts';
 
 export interface OpcoesApp {
   banco: Banco;
@@ -130,6 +131,7 @@ export async function criarApp({ banco, logger = false, gateway }: OpcoesApp): P
   await app.register(rotasCaixa);
   await app.register(rotasConfigLoja);
   await app.register(rotasPermissoes);
+  await app.register(rotasAviseMe);
 
   return app;
 }

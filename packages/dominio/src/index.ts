@@ -13,3 +13,4 @@ export * from './relatorios.ts';
 export * from './importacao.ts';
 export * from './movimentosCaixa.ts';
 export * from './pix.ts';
+export * from './aviseMe.ts';

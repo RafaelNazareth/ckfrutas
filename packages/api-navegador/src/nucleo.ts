@@ -179,7 +179,10 @@ export async function importarDados(banco: Banco, dados: DadosDemo, migracoes: M
     // Sem conferir chave estrangeira durante a carga (a ordem das tabelas não importa); os dados vieram de um banco íntegro.
     await tx.query('SET LOCAL session_replication_role = replica');
     for (const [t, linhas] of Object.entries(dados.tabelas)) {
-      if (!existentes.has(t) || linhas.length === 0) continue;
+      if (!existentes.has(t)) continue;
+      // Linhas que as migrações já criaram (ex.: config_loja id 1, migração 009) dão lugar às exportadas.
+      await tx.query(`DELETE FROM ${ident(t)}`);
+      if (linhas.length === 0) continue;
       await tx.query(`INSERT INTO ${ident(t)} SELECT * FROM json_populate_recordset(NULL::${ident(t)}, $1::json)`, [JSON.stringify(linhas)]);
     }
     // Colunas de identidade (ex.: número do pedido do site) continuam depois do maior valor carregado.

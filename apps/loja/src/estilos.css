@@ -908,3 +908,27 @@ img.foto { mix-blend-mode: multiply; }
 [data-tema='escuro'] .progresso--feito::before { background: var(--acao) !important; }
 [data-tema='escuro'] .progresso--feito .progresso__ponto { border-color: var(--acao); background: var(--acao); color: var(--sobre-acao); }
 /* o QR do Pix continua em fundo branco (leitura do app do banco) */
+
+/*
+ * "Avise-me quando chegar" (IF-02) e "Pedir de novo" (IF-05), 08/12/2026. Só variáveis do tema: valem no claro e no escuro.
+ */
+.produto__adicionar.produto__avise { background: transparent; color: var(--tinta); box-shadow: inset 0 0 0 1.5px var(--linha-forte); }
+.produto__adicionar.produto__avise:hover { background: var(--superficie-2); box-shadow: inset 0 0 0 1.5px var(--tinta); }
+.aviso--ok { background: var(--ok-claro); color: var(--ok); }
+.avise-me { display: grid; gap: 0.75rem; margin-top: 0.5rem; padding-top: 1.25rem; border-top: 1px solid var(--linha); }
+.avise-me__titulo { display: grid; gap: 0.25rem; }
+.avise-me__titulo span { color: var(--suave); font-size: 0.9375rem; }
+.marcar { display: flex; align-items: flex-start; gap: 0.625rem; color: var(--tinta-2); font-size: 0.9375rem; line-height: 1.4; cursor: pointer; }
+.marcar input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0.0625rem 0 0; accent-color: var(--ouro); }
+.lembrar-dados { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-top: 1rem; }
+.repeticao { display: grid; gap: 0.375rem; background: var(--ouro-claro); color: var(--tinta-2); }
+.repeticao p, .repeticao ul { margin: 0; font-weight: 500; }
+.repeticao ul { padding-left: 1.125rem; }
+.lista-pedidos__linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: 0.5rem; }
+.lista-pedidos__repetir { display: inline-flex; align-items: center; gap: 0.375rem; height: auto; white-space: nowrap; }
+.meus-dados { display: grid; gap: 0.5rem; margin-top: 1.5rem; }
+.meus-dados p { margin: 0; }
+.meus-dados .link { justify-self: start; }
+@media (max-width: 760px) {
+  .lista-pedidos__linha { grid-template-columns: 1fr; }
+}

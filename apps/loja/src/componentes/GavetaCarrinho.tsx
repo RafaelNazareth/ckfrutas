@@ -4,6 +4,7 @@ import { dinheiro, porUnidade, precoDe } from '../formatos.ts';
 import { sugestoesParaCarrinho } from '../logica/carrinho.ts';
 import { taxaPrevista } from '../logica/pedido.ts';
 import { irPara } from '../rota.ts';
+import { AvisoRepeticao } from './AvisoRepeticao.tsx';
 import { Foto } from './Foto.tsx';
 import { IconeEntrega, IconeFechar, IconeLoja, IconeMais, IconeSacola } from './Icones.tsx';
 import { Janela } from './Janela.tsx';
@@ -29,6 +30,7 @@ export function GavetaCarrinho() {
         </header>
 
         {saiuDoCarrinho.length > 0 && <p className="aviso aviso--erro gaveta__aviso">Esgotou e saiu do carrinho: {saiuDoCarrinho.join(', ')}.</p>}
+        <AvisoRepeticao />
 
         {n === 0 ? (
           <div className="gaveta__vazia">

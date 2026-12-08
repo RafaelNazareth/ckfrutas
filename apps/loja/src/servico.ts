@@ -6,7 +6,7 @@
  * - DEMONSTRAÇÃO INTEGRADA (VITE_DEMO_NAVEGADOR=1, GitHub Pages): a API de verdade rodando na página, com o mesmo
  *   banco do sistema de demonstração publicado ao lado (ver DEMO_NAVEGADOR abaixo).
  */
-import { ErroValorInvalido } from '@frutas/dominio';
+import { ErroValorInvalido, validarPedidoAviso } from '@frutas/dominio';
 import { resolverFotoUrl } from './logica/foto.ts';
 import { avancarDemo, criarPedidoDemo } from './logica/pedido.ts';
 import type { CatalogoLoja, CobrancaPublica, NovoPedidoOnline, PedidoPublico } from './logica/tipos.ts';
@@ -33,6 +33,16 @@ export interface ServicoLoja {
   simularPagamento(codigo: string): Promise<RespostaPedido>;
   /** Só na demonstração: faz o papel da loja avançando o pedido. */
   avancarComoLoja?(codigo: string): Promise<RespostaPedido>;
+  /** "Avise-me quando chegar" (produto esgotado): a loja avisa pelo WhatsApp quando voltar. */
+  aviseMe(pedido: PedidoAviseMe): Promise<void>;
+}
+
+export interface PedidoAviseMe {
+  produtoId: string;
+  nome: string;
+  whatsapp: string;
+  /** LGPD: concordou que o número seja usado só para este aviso. */
+  aceite: boolean;
 }
 
 // ---------- API ----------
@@ -60,12 +70,16 @@ function servicoApi(base: string): ServicoLoja {
       }
     },
     simularPagamento: (codigo) => chamar<RespostaPedido>(`/api/loja/pedidos/${encodeURIComponent(codigo)}/simular-pagamento`, { method: 'POST', body: '{}' }),
+    aviseMe: async (pedido) => {
+      await chamar('/api/loja/avise-me', { method: 'POST', body: JSON.stringify(pedido) });
+    },
   };
 }
 
 // ---------- demonstração ----------
 
 const CHAVE_DEMO = 'ckfrutas.loja.demo.pedidos';
+const CHAVE_DEMO_AVISOS = 'ckfrutas.loja.demo.avise-me';
 
 function lerDemo(): Record<string, PedidoPublico> {
   try {
@@ -122,6 +136,19 @@ function servicoDemo(): ServicoLoja {
     },
     simularPagamento: async (codigo) => avancar(codigo),
     avancarComoLoja: async (codigo) => avancar(codigo),
+    // Demonstração sem API: valida com as mesmas regras e guarda só neste aparelho (ninguém é avisado de verdade).
+    aviseMe: async (pedido) => {
+      const d = validarPedidoAviso(pedido);
+      const p = catalogo?.produtos.find((x) => x.id === d.produtoId);
+      if (!p) throw new ErroValorInvalido('produto não encontrado');
+      if (p.situacao === 'DISPONIVEL') throw new ErroValorInvalido('este produto está disponível agora: pode comprar');
+      try {
+        const lista = JSON.parse(globalThis.localStorage?.getItem(CHAVE_DEMO_AVISOS) ?? '[]') as unknown[];
+        globalThis.localStorage?.setItem(CHAVE_DEMO_AVISOS, JSON.stringify([...lista, { ...d, criadoEm: new Date().toISOString() }].slice(-50)));
+      } catch {
+        /* sem armazenamento: a demonstração segue */
+      }
+    },
   };
 }
 

@@ -10,18 +10,21 @@ import { irPara } from '../rota.ts';
 import { novoId } from '../id.ts';
 import { ErroSemEstoque, servico } from '../servico.ts';
 import { LOJA, opcoesDoSite, taxaEntregaSite } from '../loja.ts';
+import { dadosIniciaisDoPedido, dadosParaLembrar, EsquecerDados } from '../componentes/EsquecerDados.tsx';
+import { pedidoParaGuardar } from '../logica/repetir.ts';
 
 export function PaginaFinalizar() {
   const { linhas, carrinho, subtotalCentavos, guardarPedido, esvaziar, catalogo, saiuDoCarrinho, tirarDoCarrinho, recarregarCatalogo, abrirCarrinho } = useLoja();
   const opcoes = opcoesDoSite();
-  const [d, setD] = useState<DadosPedido>(() => ({
-    nome: '',
-    telefone: '',
-    entrega: opcoes.retirada ? 'RETIRADA' : 'ENTREGA',
-    endereco: '',
-    pagamento: opcoes.pix ? 'PIX' : 'CARTAO',
-    observacao: '',
-  }));
+  // Dados lembrados do último pedido, respeitando o que a loja deixa ligado hoje (retirada/entrega, Pix/cartão).
+  const [d, setD] = useState<DadosPedido>(() => {
+    const ini = dadosIniciaisDoPedido();
+    return {
+      ...ini,
+      entrega: ini.entrega === 'RETIRADA' ? (opcoes.retirada ? 'RETIRADA' : 'ENTREGA') : opcoes.entrega ? 'ENTREGA' : 'RETIRADA',
+      pagamento: ini.pagamento === 'CARTAO' && opcoes.cartao ? 'CARTAO' : opcoes.pix ? 'PIX' : 'CARTAO',
+    };
+  });
   const [erros, setErros] = useState<ErrosDados>({});
   const [enviando, setEnviando] = useState(false);
   const [erroEnvio, setErroEnvio] = useState<string | null>(null);
@@ -62,7 +65,7 @@ export function PaginaFinalizar() {
     try {
       const itens = carrinho.filter((i) => linhas.some((l) => l.produto.id === i.produtoId));
       const { pedido } = await servico.criarPedido(montarNovoPedido(d, itens, idempotencia.current));
-      guardarPedido({ codigo: pedido.codigo, numero: pedido.numero, criadoEm: pedido.criadoEm, totalCentavos: pedido.totalCentavos });
+      guardarPedido(pedidoParaGuardar(pedido), dadosParaLembrar(d));
       esvaziar();
       irPara(`/pedido/${pedido.codigo}`);
     } catch (e) {
@@ -110,6 +113,7 @@ export function PaginaFinalizar() {
               />
             </Campo>
           </div>
+          <EsquecerDados aoEsquecer={() => setD((x) => ({ ...x, nome: '', telefone: '', endereco: '' }))} />
         </Etapa>
 
         <Etapa numero={2} titulo="Como quer receber?">

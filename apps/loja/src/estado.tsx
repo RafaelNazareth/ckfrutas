@@ -1,7 +1,8 @@
 import { aplicarDadosLoja } from './loja.ts';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { gravarCarrinho, gravarPedidos, lerCarrinho, lerPedidos } from './armazenamento.ts';
-import { alterarQuantidade, definirQuantidade, linhasDoCarrinho, quantidadeInicial, repetirItens, subtotal, textoQuantidade, type LinhaCarrinho } from './logica/carrinho.ts';
+import { gravarCarrinho, gravarMeusDados, gravarPedidos, lerCarrinho, lerPedidos, type DadosLembrados } from './armazenamento.ts';
+import { alterarQuantidade, definirQuantidade, linhasDoCarrinho, quantidadeInicial, subtotal, textoQuantidade, type LinhaCarrinho } from './logica/carrinho.ts';
+import { juntarPedidoGuardado, repetirPedido, resumoRepeticao, type ItemGuardado, type ResultadoRepeticao } from './logica/repetir.ts';
 import type { CatalogoLoja, ItemCarrinho, PedidoGuardado, ProdutoLoja } from './logica/tipos.ts';
 import { servico } from './servico.ts';
 
@@ -36,9 +37,12 @@ interface EstadoLoja {
   tirarDoCarrinho: (produtoIds: string[]) => void;
   esvaziar: () => void;
   pedidos: PedidoGuardado[];
-  guardarPedido: (p: PedidoGuardado) => void;
-  /** "Peça de novo": junta os itens de um pedido anterior ao carrinho. */
-  repetir: (itens: ItemCarrinho[]) => void;
+  /** Guarda o pedido feito neste aparelho; com `dados`, lembra nome/WhatsApp/endereço para o próximo. */
+  guardarPedido: (p: PedidoGuardado, dados?: DadosLembrados) => void;
+  /** "Pedir de novo": junta ao carrinho, com o preço ATUAL, os itens ainda à venda e abre o carrinho. */
+  repetir: (itens: ItemGuardado[]) => void;
+  /** Resultado do último "Pedir de novo" (o que saiu ou mudou de preço), mostrado no carrinho. */
+  repeticao: ResultadoRepeticao | null;
   /** Aviso curto no rodapé da tela ("Banana prata: 1 kg no carrinho"). */
   aviso: { id: number; texto: string } | null;
   avisar: (texto: string) => void;
@@ -55,6 +59,7 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
   const [produtoAberto, setProdutoAberto] = useState<ProdutoLoja | null>(null);
   const [termo, setTermo] = useState('');
   const [aviso, setAviso] = useState<{ id: number; texto: string } | null>(null);
+  const [repeticao, setRepeticao] = useState<ResultadoRepeticao | null>(null);
   const avisar = useCallback((texto: string) => setAviso({ id: Date.now(), texto }), []);
   useEffect(() => {
     if (!aviso) return;
@@ -104,19 +109,22 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
   const fotos = useMemo(() => new Map((catalogo?.produtos ?? []).map((p) => [p.id, p.fotoUrl])), [catalogo]);
   const tirarDoCarrinho = useCallback((ids: string[]) => setCarrinho((c) => c.filter((i) => !ids.includes(i.produtoId))), []);
   const repetir = useCallback(
-    (itens: ItemCarrinho[]) => {
+    (itens: ItemGuardado[]) => {
       if (!catalogo) return;
-      const r = repetirItens(carrinho, itens, catalogo.produtos);
+      const r = repetirPedido(carrinho, itens, catalogo.produtos);
       setCarrinho(r.carrinho);
-      avisar(
-        r.adicionados === 0
-          ? 'Os itens desse pedido estão esgotados agora'
-          : `${r.adicionados} ${r.adicionados === 1 ? 'item voltou' : 'itens voltaram'} para o carrinho${r.indisponiveis ? ` (${r.indisponiveis} esgotado${r.indisponiveis > 1 ? 's' : ''})` : ''}`,
-      );
+      avisar(resumoRepeticao(r));
+      if (r.adicionados.length > 0) {
+        setRepeticao(r.indisponiveis.length || r.precoMudou.length ? r : null);
+        setCarrinhoAberto(true);
+      }
     },
     [catalogo, carrinho, avisar],
   );
-  const guardarPedido = useCallback((p: PedidoGuardado) => setPedidos((lista) => [p, ...lista.filter((x) => x.codigo !== p.codigo)]), []);
+  const guardarPedido = useCallback((p: PedidoGuardado, dados?: DadosLembrados) => {
+    setPedidos((lista) => juntarPedidoGuardado(lista, p));
+    if (dados) gravarMeusDados(dados);
+  }, []);
 
   const valor: EstadoLoja = {
     catalogo,
@@ -132,7 +140,10 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
     quantidadeItens: linhas.length,
     carrinhoAberto,
     abrirCarrinho: () => setCarrinhoAberto(true),
-    fecharCarrinho: () => setCarrinhoAberto(false),
+    fecharCarrinho: () => {
+      setCarrinhoAberto(false);
+      setRepeticao(null);
+    },
     produtoAberto,
     abrirProduto: setProdutoAberto,
     fecharProduto: () => setProdutoAberto(null),
@@ -144,6 +155,7 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
     pedidos,
     guardarPedido,
     repetir,
+    repeticao,
     aviso,
     avisar,
   };

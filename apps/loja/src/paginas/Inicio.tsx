@@ -11,7 +11,8 @@ import { dataHora, dinheiro, porUnidade } from '../formatos.ts';
 import { corredores, slugCategoria } from '../logica/busca.ts';
 import { apoioDoPreco } from '../logica/preco.ts';
 import { taxaPrevista } from '../logica/pedido.ts';
-import type { ItemPedidoPublico, ProdutoLoja } from '../logica/tipos.ts';
+import { itensParaGuardar, type ItemGuardado } from '../logica/repetir.ts';
+import type { ProdutoLoja } from '../logica/tipos.ts';
 import { LOJA, linkWhatsAppLoja } from '../loja.ts';
 import { servico } from '../servico.ts';
 
@@ -252,19 +253,23 @@ function Categorias({ grupos }: { grupos: { categoria: string; produtos: Produto
 
 // ---------- peça de novo ----------
 
-/** Último pedido feito neste aparelho, com um toque para pôr tudo de volta no carrinho. */
+/**
+ * Último pedido feito neste aparelho, com um toque para pôr tudo de volta no carrinho (preço de hoje).
+ * Os itens vêm do aparelho; pedidos guardados antes de 08/12/2026 não têm itens e são buscados no servidor.
+ */
 function PecaDeNovo() {
   const { pedidos, repetir, fotoDe } = useLoja();
   const ultimo = pedidos[0];
-  const [itens, setItens] = useState<ItemPedidoPublico[] | null>(null);
+  const [doServidor, setDoServidor] = useState<ItemGuardado[] | null>(null);
+  const itens = ultimo?.itens ?? doServidor;
 
   useEffect(() => {
-    if (!ultimo) return;
+    if (!ultimo || ultimo.itens) return;
     let vivo = true;
     servico
       .pedido(ultimo.codigo)
-      .then((r) => vivo && setItens(r?.pedido.itens ?? null))
-      .catch(() => vivo && setItens(null));
+      .then((r) => vivo && setDoServidor(r ? itensParaGuardar(r.pedido.itens) : null))
+      .catch(() => vivo && setDoServidor(null));
     return () => {
       vivo = false;
     };
@@ -283,14 +288,14 @@ function PecaDeNovo() {
         <ul className="denovo__fotos" aria-label="Itens do último pedido">
           {itens.slice(0, 6).map((i) => (
             <li key={i.produtoId} title={i.nome}>
-              <Foto nome={i.nome} url={fotoDe(i.produtoId) ?? i.fotoUrl ?? null} />
+              <Foto nome={i.nome} url={fotoDe(i.produtoId)} />
             </li>
           ))}
           {itens.length > 6 && <li className="denovo__mais">+{itens.length - 6}</li>}
         </ul>
         <div className="denovo__acoes">
-          <button type="button" className="botao" onClick={() => repetir(itens.map((i) => ({ produtoId: i.produtoId, quantidadeMilesimos: i.quantidadeMilesimos })))}>
-            <IconeRepetir tamanho={18} /> Pôr tudo no carrinho
+          <button type="button" className="botao" onClick={() => repetir(itens)}>
+            <IconeRepetir tamanho={18} /> Pedir de novo
           </button>
           <a className="link" href={`#/pedido/${ultimo.codigo}`}>
             Ver pedido
