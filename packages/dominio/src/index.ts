@@ -14,3 +14,5 @@ export * from './importacao.ts';
 export * from './movimentosCaixa.ts';
 export * from './pix.ts';
 export * from './aviseMe.ts';
+export * from './margem.ts';
+export * from './despesas.ts';

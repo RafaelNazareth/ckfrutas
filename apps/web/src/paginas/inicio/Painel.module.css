@@ -70,6 +70,16 @@
 
 .erroPainel { padding: var(--esp-3) var(--esp-4); }
 
+/* Últimos 30 dias: números com comparação + duas composições (canal, à vista × fiado). */
+.trintaDias { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-6); align-items: start; }
+.trintaNumeros { display: grid; gap: var(--esp-4); }
+.trintaNumeros > div { display: grid; gap: var(--esp-1); }
+.indicadorValorMenor { font-family: var(--fonte-titulo); font-size: var(--texto-g); font-weight: 700; }
+.subtitulo { font-size: var(--texto-pp); font-weight: 700; color: var(--cor-tinta-suave); margin-bottom: var(--esp-2); }
+@media (max-width: 900px) {
+  .trintaDias { grid-template-columns: 1fr; gap: var(--esp-4); }
+}
+
 @media (max-width: 1100px) {
   .grade { grid-template-columns: 1fr; }
 }

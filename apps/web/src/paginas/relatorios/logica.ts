@@ -9,6 +9,8 @@ export const ATALHOS = [
   { id: '7dias', rotulo: '7 dias' },
   { id: 'mes', rotulo: 'Este mês' },
   { id: 'mesPassado', rotulo: 'Mês passado' },
+  { id: '30dias', rotulo: '30 dias' },
+  { id: '3meses', rotulo: '3 meses' },
 ] as const;
 export type Atalho = (typeof ATALHOS)[number]['id'];
 
@@ -29,7 +31,19 @@ export function periodoDoAtalho(atalho: Atalho, hoje: DataLocal): PeriodoRelator
       const ultimo = somarDias(`${hoje.slice(0, 8)}01`, -1);
       return { de: `${ultimo.slice(0, 8)}01`, ate: ultimo };
     }
+    case '30dias':
+      return { de: somarDias(hoje, -29), ate: hoje };
+    case '3meses':
+      return { de: somarDias(hoje, -89), ate: hoje };
   }
+}
+
+/** Comparação com o período anterior: "+13%" (alta), "−40%" (queda), "0%"; sem base → "sem comparação". */
+export function textoVariacao(v: number | null): { texto: string; tom: 'alta' | 'baixa' | 'igual' } {
+  if (v === null) return { texto: 'sem comparação', tom: 'igual' };
+  const pct = Math.round(v * 100);
+  if (pct === 0) return { texto: '0%', tom: 'igual' };
+  return pct > 0 ? { texto: `+${pct}%`, tom: 'alta' } : { texto: `−${Math.abs(pct)}%`, tom: 'baixa' };
 }
 
 export function atalhoDoPeriodo(p: PeriodoRelatorio, hoje: DataLocal): Atalho | 'personalizado' {

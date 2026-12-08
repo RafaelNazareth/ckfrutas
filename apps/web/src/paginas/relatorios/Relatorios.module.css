@@ -227,6 +227,35 @@
   background: var(--cor-folha-clara); color: var(--cor-folha); font-family: var(--fonte-titulo); font-weight: 700; font-size: var(--texto-pp);
 }
 
+/* ---------- comparação com o período anterior ---------- */
+.variacao {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  background: var(--cor-fundo);
+  font-size: var(--texto-pp);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.indicadorDetalhe > .variacao { margin-left: 0; }
+.variacaoAlta { color: var(--cor-folha); }
+.variacaoBaixa { color: var(--cor-manga-escura); }
+.variacaoIgual { color: var(--cor-tinta-suave); }
+
+/* ---------- resultado do período ---------- */
+.gradeResultado { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--esp-6); align-items: start; }
+.conta { margin: 0; display: grid; }
+.linhaConta { display: flex; justify-content: space-between; gap: var(--esp-3); padding: 0.5rem 0; border-bottom: 1px solid var(--cor-linha); }
+.linhaConta dt { color: var(--cor-tinta-suave); }
+.linhaConta dd { margin: 0; font-variant-numeric: tabular-nums; }
+.linhaContaTotal dt, .linhaContaTotal dd { color: var(--cor-tinta); font-weight: 700; }
+.linhaContaResultado { border-bottom: 0; border-top: 1px solid var(--cor-linha-forte); padding-top: 0.75rem; }
+.linhaContaResultado dt { color: var(--cor-tinta); font-weight: 700; }
+.linhaContaResultado dd { font-family: var(--fonte-titulo); font-size: var(--texto-g); font-weight: 700; }
+
 /* ---------- telas menores ---------- */
 @media (max-width: 1180px) {
   .indicadores { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -249,6 +278,7 @@
   .ordem { flex: 1 1 auto; }
   .ordem select { width: 100%; }
   .resumos { grid-template-columns: 1fr; }
+  .gradeResultado { grid-template-columns: 1fr; }
   .opcional { display: none; }
   .tabelaProdutos th, .tabelaProdutos td { padding: 0.5rem; font-size: var(--texto-pp); }
   .tabelaProdutos :is(th, td):first-child { padding-left: var(--esp-3); white-space: normal; }

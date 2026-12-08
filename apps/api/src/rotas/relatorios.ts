@@ -4,8 +4,15 @@ import {
   agregarProdutos,
   CANAIS_RELATORIO,
   csvDias,
+  csvMargem,
   csvProdutos,
+  csvResultado,
+  custoMedioDeSomas,
   dataLocal,
+  montarMargem,
+  montarResultado,
+  periodoAnterior,
+  separarAVistaFiado,
   FORMAS_PAGAMENTO,
   FUSO_LOJA,
   maisVendidos,
@@ -25,6 +32,7 @@ import {
 import { exigir, validar } from '../http.ts';
 import { iso, num, type Executor } from '../banco.ts';
 import { SQL_SALDO } from './fiado.ts';
+import { despesasPorCategoria } from './despesas.ts';
 
 /**
  * Relatórios de vendas (bloco 6 da Fase 1; doc 22). Só leitura; permissão `consulta.relatorios` (ADMIN e CONSULTA).
@@ -148,6 +156,139 @@ async function relatorioProdutos(db: Executor, query: unknown) {
   };
 }
 
+function totaisPorCanal(linhas: readonly LinhaDiaCanal[]): Partial<Record<CanalRelatorio, TotalCanal>> {
+  const totais: Partial<Record<CanalRelatorio, TotalCanal>> = {};
+  for (const l of linhas) {
+    const t = (totais[l.canal] ??= { totalCentavos: 0, quantidade: 0 });
+    t.totalCentavos += l.totalCentavos;
+    t.quantidade += l.quantidade;
+  }
+  return totais;
+}
+
+/** Vendas do balcão (concluídas) por forma de pagamento. */
+async function formasDoBalcao(db: Executor, p: PeriodoRelatorio): Promise<Record<FormaPagamento, number>> {
+  const linhas = await db.query<{ forma: FormaPagamento; valor: unknown }>(
+    `SELECT pg.forma, sum(pg.valor_centavos) AS valor
+       FROM pagamento_venda pg JOIN venda v ON v.id = pg.venda_id
+      WHERE v.status = 'CONCLUIDA' AND v.canal = 'BALCAO' AND ${noPeriodo('v.criada_em')}
+      GROUP BY pg.forma`,
+    params(p),
+  );
+  const balcao = Object.fromEntries(FORMAS_PAGAMENTO.map((f) => [f, 0])) as Record<FormaPagamento, number>;
+  for (const f of linhas) balcao[f.forma] = num(f.valor);
+  return balcao;
+}
+
+/** À vista × fiado: balcão pelas formas de pagamento, site à vista, atacado fiado (dominio/relatorios.ts). */
+function aVistaFiadoDe(totais: Partial<Record<CanalRelatorio, TotalCanal>>, balcao: Record<FormaPagamento, number>) {
+  return separarAVistaFiado({
+    balcao,
+    siteCentavos: totais.SITE?.totalCentavos ?? 0,
+    atacadoCentavos: totais.ATACADO?.totalCentavos ?? 0,
+  });
+}
+
+// ---------------------------------------------------------------- margem e resultado (IF-24, IF-25)
+
+/**
+ * Custo médio ponderado de cada produto: entradas com custo do início até o fim do período (PROVISÓRIO, Q-032;
+ * dominio/margem.ts). Usa o índice parcial da migração 012.
+ */
+async function custosMedios(db: Executor, p: PeriodoRelatorio): Promise<Map<string, number>> {
+  const linhas = await db.query<{ produto_id: string; q: unknown; v: unknown }>(
+    `SELECT m.produto_id, sum(m.delta_milesimos) AS q, sum(m.custo_unitario_centavos * m.delta_milesimos) AS v
+       FROM movimentacao_estoque m
+      WHERE m.tipo = 'ENTRADA' AND m.custo_unitario_centavos IS NOT NULL AND m.delta_milesimos > 0
+        AND m.ocorrido_em < (($1::date + 1)::timestamp AT TIME ZONE $2)
+      GROUP BY m.produto_id`,
+    [p.ate, FUSO_LOJA],
+  );
+  const mapa = new Map<string, number>();
+  for (const l of linhas) {
+    const custo = custoMedioDeSomas(num(l.v), num(l.q));
+    if (custo !== null) mapa.set(l.produto_id, custo);
+  }
+  return mapa;
+}
+
+async function margemDoPeriodo(db: Executor, periodo: PeriodoRelatorio) {
+  return montarMargem(agregarProdutos(await produtosVendidos(db, periodo)), await custosMedios(db, periodo));
+}
+
+async function relatorioMargem(db: Executor, query: unknown) {
+  const periodo = lerPeriodo(query);
+  return { periodo, ...(await margemDoPeriodo(db, periodo)) };
+}
+
+/**
+ * Resultado do período: vendas − devoluções/cancelamentos − custo das mercadorias − despesas (dominio/despesas.ts).
+ * Vendas brutas = o que foi vendido antes de cancelar/devolver; vendas líquidas = total geral do relatório de vendas.
+ * Custo das mercadorias = custo estimado do que tem produto (balcão e site); o atacado fica sem custo (doc 22).
+ */
+async function relatorioResultado(db: Executor, query: unknown) {
+  const periodo = lerPeriodo(query);
+  const p = params(periodo);
+  const [balcao] = await db.query<{ bruto: unknown; cancelado: unknown }>(
+    `SELECT coalesce(sum(total_centavos) FILTER (WHERE status IN ('CONCLUIDA','CANCELADA')), 0) AS bruto,
+            coalesce(sum(total_centavos) FILTER (WHERE status = 'CANCELADA'), 0) AS cancelado
+       FROM venda v WHERE ${noPeriodo('v.criada_em')}`,
+    p,
+  );
+  // Entregas do atacado (como em SQL_ENTREGAS_ATACADO): valor lançado e quanto dele foi estornado (devolução).
+  const [atacado] = await db.query<{ bruto: unknown; estornos: unknown }>(
+    `SELECT coalesce(sum(x.valor), 0) AS bruto, coalesce(sum(x.estornado), 0) AS estornos
+       FROM (SELECT l.valor_centavos AS valor,
+                    coalesce((SELECT sum(e.valor_centavos) FROM lancamento_fiado e
+                               WHERE e.estorna_id = l.id AND e.tipo = 'ESTORNO_DEBITO'), 0) AS estornado
+               FROM lancamento_fiado l
+              WHERE l.tipo = 'DEBITO' AND l.venda_id IS NULL AND ${noPeriodo('l.ocorrido_em')}) x`,
+    p,
+  );
+  const [site] = await db.query<{ bruto: unknown; cancelado: unknown }>(
+    `SELECT coalesce(sum(total_centavos), 0) AS bruto,
+            coalesce(sum(total_centavos) FILTER (WHERE status = 'CANCELADO'), 0) AS cancelado
+       FROM pedido_online o
+      WHERE (o.status IN ${STATUS_SITE_PAGO} OR o.status = 'CANCELADO') AND o.pago_em IS NOT NULL AND ${noPeriodo('o.pago_em')}`,
+    p,
+  );
+  const [compras] = await db.query<{ total: unknown }>(
+    `SELECT coalesce(sum(c.total_centavos), 0) AS total FROM compra c WHERE ${noPeriodo('c.ocorrido_em')}`,
+    p,
+  );
+  const margem = await margemDoPeriodo(db, periodo);
+  const porCategoria = await despesasPorCategoria(db, periodo);
+
+  const vendasPorCanal = { BALCAO: num(balcao?.bruto), ATACADO: num(atacado?.bruto), SITE: num(site?.bruto) };
+  const devolucoes = {
+    balcaoCanceladas: num(balcao?.cancelado),
+    atacadoEstornos: num(atacado?.estornos),
+    siteCancelados: num(site?.cancelado),
+  };
+  const resultado = montarResultado({
+    vendasBrutasCentavos: vendasPorCanal.BALCAO + vendasPorCanal.ATACADO + vendasPorCanal.SITE,
+    devolucoesCentavos: devolucoes.balcaoCanceladas + devolucoes.atacadoEstornos + devolucoes.siteCancelados,
+    custoMercadoriasCentavos: margem.totais.custoEstimadoCentavos,
+    despesasCentavos: porCategoria.reduce((s, d) => s + d.valorCentavos, 0),
+  });
+  return {
+    periodo,
+    resultado,
+    detalhes: {
+      vendasPorCanal,
+      devolucoes,
+      /** Receita de produtos sem custo cadastrado: entra nas vendas, o custo não (o resultado sai maior que o real). */
+      produtosSemCusto: margem.totais.produtosSemCusto,
+      receitaSemCustoCentavos: margem.totais.receitaSemCustoCentavos,
+      /** Atacado é lançado só pelo valor: sem custo por produto (o resultado sai maior que o real). */
+      atacadoSemCustoCentavos: vendasPorCanal.ATACADO - devolucoes.atacadoEstornos,
+      /** Só informativo (não entra na conta): soma das compras lançadas com custo no período. */
+      comprasNoPeriodoCentavos: num(compras?.total),
+      despesasPorCategoria: porCategoria,
+    },
+  };
+}
+
 function enviarCsv(reply: FastifyReply, nome: string, conteudo: string) {
   return reply
     .header('content-type', 'text/csv; charset=utf-8')
@@ -166,22 +307,13 @@ export async function rotasRelatorios(app: FastifyInstance): Promise<void> {
     const p = params(periodo);
 
     const porDia = await vendasPorDia(banco, periodo);
-    const totais: Partial<Record<CanalRelatorio, TotalCanal>> = {};
-    for (const l of porDia) {
-      const t = (totais[l.canal] ??= { totalCentavos: 0, quantidade: 0 });
-      t.totalCentavos += l.totalCentavos;
-      t.quantidade += l.quantidade;
-    }
+    const totais = totaisPorCanal(porDia);
+    const balcao = await formasDoBalcao(banco, periodo);
 
-    const formasBalcao = await banco.query<{ forma: FormaPagamento; valor: unknown }>(
-      `SELECT pg.forma, sum(pg.valor_centavos) AS valor
-         FROM pagamento_venda pg JOIN venda v ON v.id = pg.venda_id
-        WHERE v.status = 'CONCLUIDA' AND v.canal = 'BALCAO' AND ${noPeriodo('v.criada_em')}
-        GROUP BY pg.forma`,
-      p,
-    );
-    const balcao = Object.fromEntries(FORMAS_PAGAMENTO.map((f) => [f, 0])) as Record<FormaPagamento, number>;
-    for (const f of formasBalcao) balcao[f.forma] = num(f.valor);
+    // Comparação: mesmo número de dias, logo antes (PROVISÓRIO, Q-024; dominio/relatorios.ts).
+    const pAnterior = periodoAnterior(periodo);
+    const totaisAnterior = totaisPorCanal(await vendasPorDia(banco, pAnterior));
+    const balcaoAnterior = await formasDoBalcao(banco, pAnterior);
 
     const site = await banco.query<{ pagamento: 'PIX' | 'CARTAO'; valor: unknown; taxa: unknown }>(
       `SELECT o.pagamento, sum(o.total_centavos) AS valor, sum(o.taxa_entrega_centavos) AS taxa
@@ -241,6 +373,12 @@ export async function rotasRelatorios(app: FastifyInstance): Promise<void> {
       /** Desconto dado nas vendas do balcão (o valor por produto é antes desse desconto). */
       descontoBalcaoCentavos: num(cancBalcao?.desconto),
       taxaEntregaSiteCentavos,
+      aVistaFiado: aVistaFiadoDe(totais, balcao),
+      anterior: {
+        periodo: pAnterior,
+        resumo: montarResumo(totaisAnterior),
+        aVistaFiado: aVistaFiadoDe(totaisAnterior, balcaoAnterior),
+      },
     };
   });
 
@@ -262,6 +400,31 @@ export async function rotasRelatorios(app: FastifyInstance): Promise<void> {
     const periodo = lerPeriodo(req.query);
     const serie = serieDiaria(periodo, await vendasPorDia(banco, periodo));
     return enviarCsv(reply, `vendas-por-dia-${periodo.de}-a-${periodo.ate}.csv`, csvDias(serie));
+  });
+
+  /** Margem por produto: vendido, receita, custo estimado (custo médio), lucro bruto e margem (IF-24). */
+  app.get('/api/relatorios/margem', async (req) => {
+    exigir(req, 'consulta.relatorios');
+    return relatorioMargem(banco, req.query);
+  });
+
+  app.get('/api/relatorios/margem.csv', async (req, reply) => {
+    exigir(req, 'consulta.relatorios');
+    const r = await relatorioMargem(banco, req.query);
+    return enviarCsv(reply, `margem-por-produto-${r.periodo.de}-a-${r.periodo.ate}.csv`, csvMargem(r));
+  });
+
+  /** Resultado do período (padrão: mês atual): vendas − devoluções − custo − despesas (IF-25). */
+  app.get('/api/relatorios/resultado', async (req) => {
+    exigir(req, 'consulta.relatorios');
+    return relatorioResultado(banco, req.query);
+  });
+
+  app.get('/api/relatorios/resultado.csv', async (req, reply) => {
+    exigir(req, 'consulta.relatorios');
+    const r = await relatorioResultado(banco, req.query);
+    const csv = csvResultado(r.resultado, r.periodo, r.detalhes.despesasPorCategoria);
+    return enviarCsv(reply, `resultado-${r.periodo.de}-a-${r.periodo.ate}.csv`, csv);
   });
 
   /** Fiado hoje: total a receber e quem deve mais (mesma conta de /api/fiado/saldos). */

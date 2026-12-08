@@ -1,5 +1,16 @@
 /** Formatos de resposta de /api/relatorios/* (apps/api/src/rotas/relatorios.ts). */
-import type { CanalRelatorio, FormaPagamento, MaisVendidos, PontoDia, ProdutoRelatorio, ResumoVendas } from '@frutas/dominio';
+import type {
+  AVistaFiado,
+  CanalRelatorio,
+  DespesaPorCategoria,
+  FormaPagamento,
+  MaisVendidos,
+  PontoDia,
+  ProdutoRelatorio,
+  RelatorioMargem,
+  ResultadoPeriodo,
+  ResumoVendas,
+} from '@frutas/dominio';
 import type { SaldoCliente } from '../../api/tipos.ts';
 
 export interface PeriodoResposta {
@@ -21,6 +32,29 @@ export interface RelatorioVendas {
   cancelados: { balcao: { quantidade: number; totalCentavos: number }; site: { quantidade: number; totalCentavos: number } };
   descontoBalcaoCentavos: number;
   taxaEntregaSiteCentavos: number;
+  aVistaFiado: AVistaFiado;
+  /** Mesmo número de dias, logo antes (comparação). */
+  anterior: { periodo: { de: string; ate: string }; resumo: ResumoVendas; aVistaFiado: AVistaFiado };
+}
+
+/** GET /api/relatorios/margem */
+export interface RelatorioMargemResposta extends RelatorioMargem {
+  periodo: PeriodoResposta;
+}
+
+/** GET /api/relatorios/resultado */
+export interface RelatorioResultado {
+  periodo: PeriodoResposta;
+  resultado: ResultadoPeriodo;
+  detalhes: {
+    vendasPorCanal: Record<CanalRelatorio, number>;
+    devolucoes: { balcaoCanceladas: number; atacadoEstornos: number; siteCancelados: number };
+    produtosSemCusto: number;
+    receitaSemCustoCentavos: number;
+    atacadoSemCustoCentavos: number;
+    comprasNoPeriodoCentavos: number;
+    despesasPorCategoria: DespesaPorCategoria[];
+  };
 }
 
 /** GET /api/relatorios/produtos */

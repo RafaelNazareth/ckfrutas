@@ -6,8 +6,11 @@ import type { Produto, SaldoCliente } from '../../api/tipos.ts';
 import { formatarData, formatarDinheiro, formatarQuantidade, hojeNaLoja, iniciais, saudacao } from '../../formatos.ts';
 import { useConsulta } from '../../ganchos/useConsulta.ts';
 import { useSessao } from '../../sessao/sessao.tsx';
+import { variacao } from '@frutas/dominio';
 import type { RespostaVendasDia } from '../caixa/fechamento.ts';
-import { fatiasPorForma, produtosEmAlerta, resumoFiado, ticketMedio } from './painel.ts';
+import type { RelatorioVendas } from '../relatorios/tipos.ts';
+import { Variacao } from '../relatorios/pecas.tsx';
+import { fatiasPorCanal, fatiasPorForma, produtosEmAlerta, resumoFiado, ticketMedio, ultimos30Dias } from './painel.ts';
 import css from './Painel.module.css';
 
 /** Rota / — painel do dia: caixa, fiado a receber, quem mais deve e estoque em alerta. */
@@ -20,6 +23,9 @@ export function PaginaInicio() {
   const vendas = useConsulta<RespostaVendasDia>(verVendas ? comQuery('/api/vendas', { data: hojeNaLoja() }) : null);
   const saldos = useConsulta<SaldoCliente[]>(verFiado ? '/api/fiado/saldos' : null);
   const produtos = useConsulta<Produto[]>(verCatalogo ? '/api/produtos' : null);
+  const verRelatorios = pode('consulta.relatorios');
+  const periodo30 = ultimos30Dias(hojeNaLoja());
+  const mes = useConsulta<RelatorioVendas>(verRelatorios ? comQuery('/api/relatorios/vendas', { ...periodo30 }) : null);
 
   const nome = usuario?.nome.split(' ')[0] ?? '';
   const primeiroNome = nome.charAt(0).toUpperCase() + nome.slice(1);
@@ -118,6 +124,26 @@ export function PaginaInicio() {
           />
         )}
       </section>
+
+      {verRelatorios && (
+        <section className="painel">
+          <div className="painel__cabecalho">
+            <h2 className="painel__titulo">Últimos 30 dias</h2>
+            <Link to={comQuery('/relatorios', { ...periodo30 })} className="painel__link">
+              Ver relatórios
+            </Link>
+          </div>
+          <div className="painel__corpo">
+            {mes.erro ? (
+              <ErroPainel mensagem={mes.erro} aoTentar={mes.recarregar} />
+            ) : !mes.dados ? (
+              <Carregando />
+            ) : (
+              <Ultimos30Dias dados={mes.dados} />
+            )}
+          </div>
+        </section>
+      )}
 
       <div className={css.grade}>
         {verFiado && (
@@ -242,6 +268,61 @@ export function PaginaInicio() {
             </section>
           )}
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Vendido, ticket médio (com comparação), balcão × atacado × site e à vista × fiado dos últimos 30 dias. */
+function Ultimos30Dias({ dados }: { dados: RelatorioVendas }) {
+  const { geral } = dados.resumo;
+  const antes = dados.anterior.resumo.geral;
+  const titulo = 'Comparado com os 30 dias anteriores';
+  const { aVistaCentavos, fiadoCentavos } = dados.aVistaFiado;
+  const totalPagamento = aVistaCentavos + fiadoCentavos;
+  const barras = (linhas: { rotulo: string; valorCentavos: number; fracao: number }[]) => (
+    <ul className={css.formas}>
+      {linhas.map((f) => (
+        <li key={f.rotulo} className={css.forma}>
+          <span className={css.formaRotulo}>{f.rotulo}</span>
+          <span className={`${css.formaValor} numero`}>{formatarDinheiro(f.valorCentavos)}</span>
+          <span className={css.barra} aria-hidden="true">
+            <span className={css.barraCheia} style={{ inlineSize: `${f.valorCentavos > 0 ? Math.max(2, f.fracao * 100) : 0}%` }} />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div className={css.trintaDias}>
+      <div className={css.trintaNumeros}>
+        <div>
+          <span className={css.indicadorRotulo}>
+            Vendido <Variacao valor={variacao(geral.totalCentavos, antes.totalCentavos)} titulo={titulo} />
+          </span>
+          <span className={`${css.indicadorValor} numero`}>{formatarDinheiro(geral.totalCentavos)}</span>
+          <span className={css.indicadorDetalhe}>
+            {geral.quantidade} {geral.quantidade === 1 ? 'venda' : 'vendas'} · antes {formatarDinheiro(antes.totalCentavos)}
+          </span>
+        </div>
+        <div>
+          <span className={css.indicadorRotulo}>
+            Ticket médio <Variacao valor={variacao(geral.ticketMedioCentavos, antes.ticketMedioCentavos)} titulo={titulo} />
+          </span>
+          <span className={`${css.indicadorValorMenor} numero`}>{formatarDinheiro(geral.ticketMedioCentavos)}</span>
+          <span className={css.indicadorDetalhe}>antes {formatarDinheiro(antes.ticketMedioCentavos)}</span>
+        </div>
+      </div>
+      <div>
+        <h3 className={css.subtitulo}>Balcão × atacado × site</h3>
+        {barras(fatiasPorCanal(dados.resumo))}
+      </div>
+      <div>
+        <h3 className={css.subtitulo}>À vista × fiado</h3>
+        {barras([
+          { rotulo: 'À vista', valorCentavos: aVistaCentavos, fracao: totalPagamento ? aVistaCentavos / totalPagamento : 0 },
+          { rotulo: 'Fiado', valorCentavos: fiadoCentavos, fracao: totalPagamento ? fiadoCentavos / totalPagamento : 0 },
+        ])}
       </div>
     </div>
   );
