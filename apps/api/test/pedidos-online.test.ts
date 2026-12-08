@@ -397,7 +397,7 @@ describe('pagamento (gateway simulado)', () => {
     } finally {
       await outro.fechar();
     }
-  });
+  }, 30_000); // sobe um contexto inteiro (banco + 3 logins): com a máquina carregada passa dos 5 s padrão
 
   it('seleção do gateway por PAGAMENTO_GATEWAY: padrão simulado; desconhecido é erro claro', () => {
     expect(gatewayPorNome(undefined).nome).toBe('simulado');

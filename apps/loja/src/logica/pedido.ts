@@ -117,6 +117,9 @@ export function criarPedidoDemo(novo: NovoPedidoOnline, produtos: readonly Produ
     pagamento: novo.pagamento,
     itens,
     subtotalCentavos,
+    // A demonstração sem API não tem cupons (a API no navegador tem).
+    descontoCentavos: 0,
+    cupom: null,
     totalCentavos: subtotalCentavos + taxa,
     temItemPorPeso: itens.some((i) => porId.get(i.produtoId)!.fracionavel),
     reservaAte: new Date(Date.parse(agoraIso) + PRAZO_RESERVA_MINUTOS * 60_000).toISOString(),

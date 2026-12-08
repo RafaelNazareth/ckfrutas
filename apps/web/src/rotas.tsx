@@ -20,6 +20,7 @@ import { PaginaUsuarios } from './paginas/usuarios/index.tsx';
 import { PaginaCaixa, PaginaVendas } from './paginas/caixa/index.tsx';
 import { PaginaRelatorios } from './paginas/relatorios/index.tsx';
 import { PaginaConfiguracoes } from './paginas/configuracoes/index.tsx';
+import { PaginaCupons } from './paginas/cupons/index.tsx';
 import { PaginaAviseMe } from './paginas/avise-me/index.tsx';
 import { PaginaDespesas } from './paginas/despesas/index.tsx';
 
@@ -63,6 +64,7 @@ export function Rotas() {
           <Route path="relatorios" element={<ExigirPermissao acao="consulta.relatorios"><PaginaRelatorios /></ExigirPermissao>} />
 
           <Route path="usuarios" element={<ExigirPermissao acao="usuario.gerenciar"><PaginaUsuarios /></ExigirPermissao>} />
+          <Route path="cupons" element={<ExigirPermissao acao="cupom.gerenciar"><PaginaCupons /></ExigirPermissao>} />
           <Route path="configuracoes" element={<ExigirPermissao acao="loja.configurar"><PaginaConfiguracoes /></ExigirPermissao>} />
 
           <Route path="avise-me" element={<ExigirPermissao acao="pedido.gerenciar"><PaginaAviseMe /></ExigirPermissao>} />

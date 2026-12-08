@@ -219,6 +219,12 @@ export function PaginaPedido({ codigo }: { codigo: string }) {
               <dt>{pedido.entrega.tipo === 'ENTREGA' ? 'Entrega' : 'Retirada'}</dt>
               <dd>{pedido.entrega.tipo === 'ENTREGA' ? dinheiro(pedido.entrega.taxaCentavos) : 'Grátis'}</dd>
             </div>
+            {(pedido.descontoCentavos ?? 0) > 0 && (
+              <div>
+                <dt>Desconto{pedido.cupom ? ` (${pedido.cupom})` : ''}</dt>
+                <dd>− {dinheiro(pedido.descontoCentavos)}</dd>
+              </div>
+            )}
             <div className="resumo__total">
               <dt>Total</dt>
               <dd>{dinheiro(pedido.totalCentavos)}</dd>

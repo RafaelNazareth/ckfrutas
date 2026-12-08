@@ -97,6 +97,8 @@ export interface NovoPedidoOnline {
   pagamento: FormaPagamentoOnline;
   observacao?: string;
   itens: { produtoId: string; quantidadeMilesimos: Milesimos }[];
+  /** Código de cupom de desconto (doc 32 item K). */
+  cupom?: string;
 }
 
 export interface ItemPedidoPublico {
@@ -122,6 +124,9 @@ export interface PedidoPublico {
   pagamento: FormaPagamentoOnline;
   itens: ItemPedidoPublico[];
   subtotalCentavos: Centavos;
+  /** Desconto do cupom (só sobre os produtos). total = subtotal − desconto + taxa. */
+  descontoCentavos: Centavos;
+  cupom: string | null;
   totalCentavos: Centavos;
   temItemPorPeso: boolean;
   /** Até quando a reserva espera o pagamento (só em AGUARDANDO_PAGAMENTO). */
@@ -158,6 +163,9 @@ export function validarNovoPedido(p: NovoPedidoOnline): void {
   }
   if (p.pagamento !== 'PIX' && p.pagamento !== 'CARTAO') throw new ErroValorInvalido('escolha Pix ou cartão');
   if ((p.observacao ?? '').length > 500) throw new ErroValorInvalido('observação muito longa');
+  if (p.cupom !== undefined && p.cupom !== null && (typeof p.cupom !== 'string' || p.cupom.length > 30)) {
+    throw new ErroValorInvalido('cupom inválido');
+  }
   if (!Array.isArray(p.itens) || p.itens.length === 0) throw new ErroValorInvalido('o carrinho está vazio');
   if (p.itens.length > MAXIMO_ITENS_PEDIDO) throw new ErroValorInvalido('itens demais no pedido');
   const vistos = new Set<string>();

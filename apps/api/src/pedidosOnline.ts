@@ -4,6 +4,9 @@ import {
   PRAZO_RESERVA_MINUTOS,
   ROTULO_STATUS_PEDIDO,
   formatarReais,
+  aplicarCupom,
+  dataLocal,
+  normalizarCodigoCupom,
   STATUS_PEDIDO,
   UNIDADES,
   ehUnidade,
@@ -85,6 +88,8 @@ interface LinhaPedido {
   cancelado_motivo: string | null;
   cancelado_por_nome: string | null;
   estorno_pendente: boolean;
+  desconto_centavos: unknown;
+  cupom_codigo: string | null;
 }
 
 interface LinhaItem {
@@ -110,8 +115,9 @@ interface LinhaEvento {
   detalhe: string | null;
 }
 
-const SELECT_PEDIDO = `SELECT p.*, u.nome AS cancelado_por_nome
-                         FROM pedido_online p LEFT JOIN usuario u ON u.id = p.cancelado_por`;
+const SELECT_PEDIDO = `SELECT p.*, u.nome AS cancelado_por_nome, cp.codigo AS cupom_codigo
+                         FROM pedido_online p LEFT JOIN usuario u ON u.id = p.cancelado_por
+                         LEFT JOIN cupom cp ON cp.id = p.cupom_id`;
 
 function cobrancaDe(l: LinhaPedido): CobrancaPublica | null {
   const d = l.cobranca_dados;
@@ -145,6 +151,8 @@ function pedidoPublico(l: LinhaPedido, itens: LinhaItem[]): PedidoPublico {
     pagamento: l.pagamento,
     itens: its,
     subtotalCentavos: num(l.subtotal_centavos),
+    descontoCentavos: num(l.desconto_centavos),
+    cupom: l.cupom_codigo,
     totalCentavos: num(l.total_centavos),
     temItemPorPeso: its.some((i) => UNIDADES[i.unidade].fracionavel),
     reservaAte: reservaAtiva(l.status) ? iso(l.reserva_ate) : null,
@@ -483,6 +491,8 @@ async function reservarECriar(tx: Executor, gateway: GatewayPagamento, novo: Nov
   if (subtotal < config.pedidoMinimoCentavos) {
     throw new ErroValorInvalido(`o pedido mínimo do site é ${formatarReais(config.pedidoMinimoCentavos)}`);
   }
+  const cupom = novo.cupom?.trim() ? await descontoDoCupom(tx, novo.cupom, subtotal) : null;
+  const desconto = cupom?.descontoCentavos ?? 0;
   // Taxa única definida pela loja; sem ela, a fórmula provisória (Q-040).
   const taxa =
     novo.entrega.tipo === 'ENTREGA' && config.taxaEntregaFixaCentavos !== null
@@ -494,9 +504,9 @@ async function reservarECriar(tx: Executor, gateway: GatewayPagamento, novo: Nov
   await tx.query(
     `INSERT INTO pedido_online (id, idempotencia, status, cliente_nome, cliente_telefone, entrega_tipo, entrega_endereco,
                                 taxa_entrega_centavos, pagamento, observacao, subtotal_centavos, total_centavos,
-                                reserva_ate, gateway)
+                                reserva_ate, gateway, cupom_id, desconto_centavos)
      VALUES ($1, $2, 'AGUARDANDO_PAGAMENTO', $3, $4, $5, $6, $7, $8, $9, $10, $11,
-             now() + make_interval(mins => $12::int), $13)`,
+             now() + make_interval(mins => $12::int), $13, $14, $15)`,
     [
       id,
       novo.idempotencia,
@@ -508,9 +518,11 @@ async function reservarECriar(tx: Executor, gateway: GatewayPagamento, novo: Nov
       novo.pagamento,
       observacao,
       subtotal,
-      subtotal + taxa,
+      subtotal - desconto + taxa,
       gateway.prazoReservaMinutos ?? PRAZO_RESERVA_MINUTOS,
       gateway.nome,
+      cupom?.id ?? null,
+      desconto,
     ],
   );
   for (const [n, c] of calculados.entries()) {
@@ -524,6 +536,59 @@ async function reservarECriar(tx: Executor, gateway: GatewayPagamento, novo: Nov
   await ajustarReservado(tx, calculados.map((c) => ({ produto_id: c.p.id, quantidade_milesimos: c.q })), 1);
   await registrarEvento(tx, id, null, 'AGUARDANDO_PAGAMENTO', { origem: 'SITE' }, 'pedido feito no site; estoque reservado');
   return { id };
+}
+
+// ---------------------------------------------------------------- cupons (doc 32 item K)
+
+interface LinhaCupom {
+  id: string;
+  codigo: string;
+  descricao: string | null;
+  tipo: 'PERCENTUAL' | 'VALOR';
+  valor: unknown;
+  pedido_minimo_centavos: unknown;
+  valido_de: unknown;
+  valido_ate: unknown;
+  limite_usos: number | null;
+  ativo: boolean;
+}
+
+const dataTexto = (v: unknown): string | null =>
+  v === null || v === undefined ? null : v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10);
+
+/**
+ * Confere o cupom e calcula o desconto. Dentro da transação do pedido, trava a linha do cupom (FOR UPDATE) para o
+ * limite de usos valer com pedidos simultâneos. Uso = pedidos com o cupom que não expiraram nem foram cancelados.
+ */
+export async function descontoDoCupom(
+  db: Executor,
+  codigo: string,
+  subtotalCentavos: number,
+  travar = true,
+): Promise<{ id: string; codigo: string; descricao: string | null; descontoCentavos: number }> {
+  const [c] = await db.query<LinhaCupom>(
+    `SELECT * FROM cupom WHERE codigo = $1${travar ? ' FOR UPDATE' : ''}`,
+    [normalizarCodigoCupom(codigo)],
+  );
+  if (!c) throw new ErroValorInvalido('cupom não encontrado: confira o código');
+  const [{ usos } = { usos: 0 }] = await db.query<{ usos: number }>(
+    `SELECT count(*)::int AS usos FROM pedido_online WHERE cupom_id = $1 AND status NOT IN ('EXPIRADO','CANCELADO')`,
+    [c.id],
+  );
+  const descontoCentavos = aplicarCupom(
+    {
+      codigo: c.codigo,
+      tipo: c.tipo,
+      valor: num(c.valor),
+      pedidoMinimoCentavos: num(c.pedido_minimo_centavos),
+      validoDe: dataTexto(c.valido_de),
+      validoAte: dataTexto(c.valido_ate),
+      limiteUsos: c.limite_usos,
+      ativo: c.ativo,
+    },
+    { subtotalCentavos, hoje: dataLocal(new Date()), usos },
+  );
+  return { id: c.id, codigo: c.codigo, descricao: c.descricao, descontoCentavos };
 }
 
 /**

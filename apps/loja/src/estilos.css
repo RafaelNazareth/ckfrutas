@@ -932,3 +932,9 @@ img.foto { mix-blend-mode: multiply; }
 @media (max-width: 760px) {
   .lista-pedidos__linha { grid-template-columns: 1fr; }
 }
+
+/* Cupom de desconto no checkout (doc 32 item K) */
+.cupom { display: grid; gap: 0.4rem; margin: 0.75rem 0; }
+.cupom label { font-weight: 600; font-size: 0.9rem; }
+.cupom__linha { display: flex; gap: 0.5rem; }
+.cupom__linha input { flex: 1; min-width: 0; text-transform: uppercase; }

@@ -17,6 +17,7 @@ import { rotasRelatorios } from './rotas/relatorios.ts';
 import { rotasCaixa } from './rotas/caixa.ts';
 import { rotasConfigLoja } from './rotas/configLoja.ts';
 import { rotasPermissoes } from './rotas/permissoes.ts';
+import { rotasCupons } from './rotas/cupons.ts';
 import { Permissoes } from './permissoes.ts';
 import { gatewayPorNome, type GatewayPagamento } from './pagamento/gateway.ts';
 import { rotasAviseMe } from './rotas/aviseMe.ts';
@@ -132,6 +133,7 @@ export async function criarApp({ banco, logger = false, gateway }: OpcoesApp): P
   await app.register(rotasCaixa);
   await app.register(rotasConfigLoja);
   await app.register(rotasPermissoes);
+  await app.register(rotasCupons);
   await app.register(rotasAviseMe);
   await app.register(rotasDespesas);
 

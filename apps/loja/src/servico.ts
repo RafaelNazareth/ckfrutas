@@ -35,6 +35,14 @@ export interface ServicoLoja {
   avancarComoLoja?(codigo: string): Promise<RespostaPedido>;
   /** "Avise-me quando chegar" (produto esgotado): a loja avisa pelo WhatsApp quando voltar. */
   aviseMe(pedido: PedidoAviseMe): Promise<void>;
+  /** Confere o cupom de desconto (doc 32 item K). O pedido confere de novo ao ser criado. */
+  validarCupom(codigo: string, subtotalCentavos: number): Promise<CupomValido>;
+}
+
+export interface CupomValido {
+  codigo: string;
+  descricao: string | null;
+  descontoCentavos: number;
 }
 
 export interface PedidoAviseMe {
@@ -73,6 +81,8 @@ function servicoApi(base: string): ServicoLoja {
     aviseMe: async (pedido) => {
       await chamar('/api/loja/avise-me', { method: 'POST', body: JSON.stringify(pedido) });
     },
+    validarCupom: (codigo, subtotalCentavos) =>
+      chamar<CupomValido>('/api/loja/cupons/validar', { method: 'POST', body: JSON.stringify({ codigo, subtotalCentavos }) }),
   };
 }
 
@@ -136,6 +146,9 @@ function servicoDemo(): ServicoLoja {
     },
     simularPagamento: async (codigo) => avancar(codigo),
     avancarComoLoja: async (codigo) => avancar(codigo),
+    validarCupom: async () => {
+      throw new ErroValorInvalido('cupons não funcionam nesta demonstração');
+    },
     // Demonstração sem API: valida com as mesmas regras e guarda só neste aparelho (ninguém é avisado de verdade).
     aviseMe: async (pedido) => {
       const d = validarPedidoAviso(pedido);

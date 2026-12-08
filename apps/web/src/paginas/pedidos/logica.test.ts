@@ -6,7 +6,7 @@ function p(numero: number, status: PedidoPainel['status'], criadoEm: string): Pe
     id: String(numero), codigo: String(numero), numero, criadoEm, status,
     cliente: { nome: 'Ana', telefone: '11988887777' },
     entrega: { tipo: 'RETIRADA', endereco: null, taxaCentavos: 0 }, pagamento: 'PIX', itens: [],
-    subtotalCentavos: 0, totalCentavos: 0, temItemPorPeso: false, reservaAte: null,
+    subtotalCentavos: 0, descontoCentavos: 0, cupom: null, totalCentavos: 0, temItemPorPeso: false, reservaAte: null,
     rotuloStatus: '', observacao: null, pagoEm: null, atualizadoEm: criadoEm, estornoPendente: false,
     cancelamento: null, proximosStatus: [], eventos: [],
   };

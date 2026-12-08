@@ -5,7 +5,9 @@ import { ErroHttp, ErroIntegridade } from '../http.ts';
 import { fotoUrlDaLinha, PREFIXO_URL_FOTO, sqlFotoUrl } from '../fotos.ts';
 import { configPublica, lerConfigLoja, type ConfigLojaPublica } from '../configLoja.ts';
 import { formasAceitas } from '../pagamento/gateway.ts';
+import { LimiteTaxa } from '../limiteTaxa.ts';
 import {
+  descontoDoCupom,
   cobrancaIdDoPedido,
   criarPedido,
   ehUuid,
@@ -30,6 +32,7 @@ const ROTA_PEDIDOS = '/api/loja/pedidos';
 const ROTA_PEDIDO = '/api/loja/pedidos/:codigo';
 const ROTA_SIMULAR = '/api/loja/pedidos/:codigo/simular-pagamento';
 const ROTA_FOTO = `${PREFIXO_URL_FOTO}:fotoId`;
+const ROTA_CUPOM = '/api/loja/cupons/validar';
 
 interface LinhaCatalogo {
   id: string;
@@ -242,6 +245,26 @@ export async function rotasLoja(app: FastifyInstance): Promise<void> {
       return r;
     },
   );
+
+  /**
+   * Conferir um cupom antes de fechar o pedido (doc 32 item K). Só diz se vale e quanto desconta; o pedido confere de
+   * novo (com trava) ao ser criado. Freio por IP para ninguém ficar chutando códigos.
+   */
+  const freioCupom = new LimiteTaxa(20, 10 * 60_000);
+  app.post(ROTA_CUPOM, rotaPublica(app, ROTA_CUPOM, 'POST, OPTIONS'), async (req, reply) => {
+    const freio = freioCupom.registrar(req.ip);
+    if (!freio.permitido) {
+      reply.header('retry-after', String(freio.esperarSegundos));
+      throw new ErroHttp(429, 'muitas tentativas de cupom; tente de novo em alguns minutos');
+    }
+    const corpo = (req.body ?? {}) as { codigo?: unknown; subtotalCentavos?: unknown };
+    if (typeof corpo.codigo !== 'string' || corpo.codigo.length > 30) throw new ErroHttp(400, 'informe o cupom');
+    const subtotal = Number(corpo.subtotalCentavos);
+    if (!Number.isInteger(subtotal) || subtotal < 0 || subtotal > 100_000_000) throw new ErroHttp(400, 'subtotal inválido');
+    const c = await descontoDoCupom(banco, corpo.codigo, subtotal, false);
+    reply.header('cache-control', 'no-store');
+    return { codigo: c.codigo, descricao: c.descricao, descontoCentavos: c.descontoCentavos };
+  });
 
   /**
    * Aviso (webhook) do gateway: servidor→servidor, sem CORS. O corpo NÃO é confiável: dele só sai o id da cobrança,

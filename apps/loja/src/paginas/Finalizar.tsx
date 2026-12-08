@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { DISTANCIA_PADRAO_ENTREGA_KM } from '@frutas/dominio';
 import { Foto } from '../componentes/Foto.tsx';
 import { IconeCartao, IconeEntrega, IconeLoja, IconePix, IconeVoltar } from '../componentes/Icones.tsx';
@@ -8,7 +8,7 @@ import { textoQuantidade } from '../logica/carrinho.ts';
 import { mascaraTelefone, montarNovoPedido, validarDados, type DadosPedido, type ErrosDados } from '../logica/pedido.ts';
 import { irPara } from '../rota.ts';
 import { novoId } from '../id.ts';
-import { ErroSemEstoque, servico } from '../servico.ts';
+import { ErroSemEstoque, servico, type CupomValido } from '../servico.ts';
 import { LOJA, opcoesDoSite, taxaEntregaSite } from '../loja.ts';
 import { dadosIniciaisDoPedido, dadosParaLembrar, EsquecerDados } from '../componentes/EsquecerDados.tsx';
 import { pedidoParaGuardar } from '../logica/repetir.ts';
@@ -31,6 +31,27 @@ export function PaginaFinalizar() {
   // Mesmo identificador em todas as tentativas desta compra: reenviar não duplica o pedido.
   const idempotencia = useRef(novoId());
   const taxa = taxaEntregaSite(d.entrega);
+  // Cupom de desconto (doc 32 item K): conferido na API; o pedido confere de novo ao ser criado.
+  const [cupomTexto, setCupomTexto] = useState('');
+  const [cupom, setCupom] = useState<CupomValido | null>(null);
+  const [erroCupom, setErroCupom] = useState<string | null>(null);
+  const [conferindoCupom, setConferindoCupom] = useState(false);
+  // Carrinho mudou: o desconto pode mudar (percentual, mínimo); pede para aplicar de novo.
+  useEffect(() => setCupom(null), [subtotalCentavos]);
+  const desconto = cupom?.descontoCentavos ?? 0;
+  async function aplicarCupom() {
+    if (!cupomTexto.trim()) return;
+    setConferindoCupom(true);
+    setErroCupom(null);
+    try {
+      setCupom(await servico.validarCupom(cupomTexto.trim(), subtotalCentavos));
+    } catch (e) {
+      setCupom(null);
+      setErroCupom(e instanceof Error ? e.message : 'Não foi possível conferir o cupom');
+    } finally {
+      setConferindoCupom(false);
+    }
+  }
   const faltaParaMinimo = Math.max(0, LOJA.pedidoMinimoCentavos - subtotalCentavos);
   const temPeso = linhas.some((l) => l.produto.fracionavel);
 
@@ -64,7 +85,9 @@ export function PaginaFinalizar() {
     setErroEnvio(null);
     try {
       const itens = carrinho.filter((i) => linhas.some((l) => l.produto.id === i.produtoId));
-      const { pedido } = await servico.criarPedido(montarNovoPedido(d, itens, idempotencia.current));
+      const novo = montarNovoPedido(d, itens, idempotencia.current);
+      if (cupom) novo.cupom = cupom.codigo;
+      const { pedido } = await servico.criarPedido(novo);
       guardarPedido(pedidoParaGuardar(pedido), dadosParaLembrar(d));
       esvaziar();
       irPara(`/pedido/${pedido.codigo}`);
@@ -192,11 +215,48 @@ export function PaginaFinalizar() {
               <dt>{d.entrega === 'ENTREGA' ? 'Entrega' : 'Retirada na loja'}</dt>
               <dd>{d.entrega === 'ENTREGA' ? dinheiro(taxa) : 'Grátis'}</dd>
             </div>
+            {cupom && (
+              <div>
+                <dt>Desconto ({cupom.codigo})</dt>
+                <dd>− {dinheiro(desconto)}</dd>
+              </div>
+            )}
             <div className="resumo__total">
               <dt>Total{temPeso && ' estimado'}</dt>
-              <dd>{dinheiro(subtotalCentavos + taxa)}</dd>
+              <dd>{dinheiro(subtotalCentavos - desconto + taxa)}</dd>
             </div>
           </dl>
+          <div className="cupom campo">
+            <label htmlFor="cupom">Cupom de desconto</label>
+            <div className="cupom__linha">
+              <input
+                id="cupom"
+                value={cupomTexto}
+                onChange={(e) => {
+                  setCupomTexto(e.target.value.toUpperCase());
+                  setErroCupom(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    void aplicarCupom();
+                  }
+                }}
+                autoComplete="off"
+                maxLength={30}
+                aria-describedby={erroCupom ? 'cupom-erro' : undefined}
+              />
+              <button type="button" className="botao botao--secundario" onClick={() => void aplicarCupom()} disabled={conferindoCupom || !cupomTexto.trim()}>
+                {conferindoCupom ? 'Conferindo…' : 'Aplicar'}
+              </button>
+            </div>
+            {erroCupom && (
+              <p id="cupom-erro" className="aviso aviso--erro" role="alert">
+                {erroCupom}
+              </p>
+            )}
+            {cupom && <p className="nota">Cupom {cupom.codigo} aplicado{cupom.descricao ? `: ${cupom.descricao}` : ''}.</p>}
+          </div>
           {temPeso && <p className="nota">Itens por quilo são pesados na separação; a loja acerta a diferença com você.</p>}
           {erroEnvio && (
             <p className="aviso aviso--erro" role="alert">

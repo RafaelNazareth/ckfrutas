@@ -42,6 +42,8 @@ export const ACOES = {
   // Doc 32 item A: dados da loja, chave Pix e regras de entrega preenchidos pela própria cliente.
   'loja.configurar': { perfis: ['ADMIN'], pendente: false, descricao: 'Alterar dados da loja, chave Pix e regras de entrega' },
   // PROVISÓRIO (doc 32 item B; regra "na dúvida o operador não mexe em dinheiro"): quem confirma o Pix recebido.
+  // PROVISÓRIO (doc 32 item K; IF-03): quem cria cupons de desconto do site.
+  'cupom.gerenciar': { perfis: ['ADMIN'], pendente: true, descricao: 'Criar e desativar cupons de desconto do site' },
   'pedido.confirmar_pagamento': { perfis: ['ADMIN'], pendente: true, descricao: 'Confirmar que o Pix do pedido do site caiu na conta' },
   // PROVISÓRIO (IF-25): quem lança despesas ainda não foi decidido; por ora só ADMIN. Ver com `consulta.relatorios`.
   'despesa.lancar': { perfis: ['ADMIN'], pendente: true, descricao: 'Lançar e estornar despesas da loja' },
