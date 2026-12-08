@@ -3,6 +3,7 @@
  * Dinheiro em centavos; quantidade em milésimos.
  */
 import {
+  abaixoDoMinimo,
   CANAIS_RELATORIO,
   FORMAS_PAGAMENTO,
   ROTULO_CANAL,
@@ -36,13 +37,23 @@ interface ProdutoAlerta {
   saldoMilesimos: number;
   esgotadoManual: boolean;
   ativo: boolean;
+  /** Estoque mínimo (null/ausente = sem mínimo). */
+  estoqueMinimoMilesimos?: number | null;
 }
 
-/** Produtos ativos que pedem atenção: saldo negativo, zerado ou marcados esgotados. Menor saldo primeiro. */
+/**
+ * Produtos ativos que pedem atenção: saldo negativo, zerado, marcados esgotados ou no estoque mínimo/abaixo
+ * (regra do dominio, abaixoDoMinimo). Menor saldo primeiro.
+ */
 export function produtosEmAlerta<T extends ProdutoAlerta>(produtos: readonly T[] | undefined): T[] {
   return (produtos ?? [])
-    .filter((p) => p.ativo && (p.saldoMilesimos <= 0 || p.esgotadoManual))
+    .filter((p) => p.ativo && (p.saldoMilesimos <= 0 || p.esgotadoManual || abaixoDoMinimo(p.saldoMilesimos, p.estoqueMinimoMilesimos)))
     .sort((a, b) => a.saldoMilesimos - b.saldoMilesimos);
+}
+
+/** Quantos produtos ativos estão no estoque mínimo ou abaixo (para repor). */
+export function contarParaRepor(produtos: readonly ProdutoAlerta[] | undefined): number {
+  return (produtos ?? []).filter((p) => p.ativo && abaixoDoMinimo(p.saldoMilesimos, p.estoqueMinimoMilesimos)).length;
 }
 
 export interface FatiaForma {

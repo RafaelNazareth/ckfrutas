@@ -139,8 +139,11 @@ export function linhasGaveta(g: ResumoGaveta): (LinhaValor & { sinal: '' | '+' |
   linhas.push(
     { chave: 'suprimentos', rotulo: 'Suprimentos', valorCentavos: g.suprimentosCentavos, sinal: '+' },
     { chave: 'sangrias', rotulo: 'Sangrias', valorCentavos: g.sangriasCentavos, sinal: '−' },
-    { chave: 'esperado', rotulo: 'Esperado na gaveta', valorCentavos: g.esperadoCentavos, sinal: '=' },
   );
+  if ((g.devolucoesDinheiroCentavos ?? 0) > 0) {
+    linhas.push({ chave: 'devolucoes', rotulo: 'Devoluções em dinheiro', valorCentavos: g.devolucoesDinheiroCentavos ?? 0, sinal: '−' });
+  }
+  linhas.push({ chave: 'esperado', rotulo: 'Esperado na gaveta', valorCentavos: g.esperadoCentavos, sinal: '=' });
   return linhas;
 }
 

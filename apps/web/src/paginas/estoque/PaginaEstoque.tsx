@@ -15,7 +15,7 @@ import {
 import { useConsulta } from '../../ganchos/useConsulta.ts';
 import { formatarQuantidade } from '../../formatos.ts';
 import { useSessao } from '../../sessao/sessao.tsx';
-import { aplicarFiltro, filtrarProdutos, situacaoSaldo, type FiltroEstoque } from './logica.ts';
+import { aplicarFiltro, contarAbaixoDoMinimo, filtrarProdutos, situacaoSaldo, type FiltroEstoque } from './logica.ts';
 import { ModalHistorico } from './ModalHistorico.tsx';
 import { ModalPerdaAjuste } from './ModalPerdaAjuste.tsx';
 import { SelosSituacao } from './SelosSituacao.tsx';
@@ -25,6 +25,7 @@ const FILTROS: readonly { valor: FiltroEstoque; rotulo: string }[] = [
   { valor: 'TODOS', rotulo: 'Todos' },
   { valor: 'ATENCAO', rotulo: 'Zerados ou negativos' },
   { valor: 'ESGOTADOS', rotulo: 'Marcados esgotado' },
+  { valor: 'MINIMO', rotulo: 'Abaixo do mínimo' },
 ];
 
 /** Rota /estoque — quanto tem de cada produto; clicar abre o histórico. */
@@ -41,6 +42,7 @@ export function PaginaEstoque() {
   const atencao = useMemo(() => produtos.filter((p) => p.saldoMilesimos <= 0).length, [produtos]);
   const negativos = useMemo(() => produtos.filter((p) => p.saldoMilesimos < 0).length, [produtos]);
   const esgotados = useMemo(() => produtos.filter((p) => p.esgotadoManual).length, [produtos]);
+  const abaixoMinimo = useMemo(() => contarAbaixoDoMinimo(produtos), [produtos]);
   // Pega o produto da lista atual (saldo/esgotado atualizados depois de recarregar).
   const historico = historicoId ? (produtos.find((p) => p.id === historicoId) ?? null) : null;
 
@@ -72,7 +74,16 @@ export function PaginaEstoque() {
     },
     {
       titulo: 'Situação',
-      celula: (p) => <SelosSituacao saldoMilesimos={p.saldoMilesimos} esgotadoManual={p.esgotadoManual} />,
+      celula: (p) => (
+        <span className={css.selos}>
+          <SelosSituacao saldoMilesimos={p.saldoMilesimos} esgotadoManual={p.esgotadoManual} />
+          {p.abaixoDoMinimo && (
+            <span className="selo selo--alerta" title={`Mínimo: ${formatarQuantidade(p.estoqueMinimoMilesimos ?? 0, p.unidade)}`}>
+              Repor
+            </span>
+          )}
+        </span>
+      ),
     },
   ];
 
@@ -135,6 +146,18 @@ export function PaginaEstoque() {
             <span className={css.indicadorValor}>{esgotados}</span>
             <span className={css.indicadorDetalhe}>Marcados à mão</span>
           </div>
+          <button
+            type="button"
+            className={`${css.indicador}${abaixoMinimo > 0 ? ` ${css.tomAlerta}` : ''}`}
+            onClick={() => setFiltro('MINIMO')}
+            title="Mostrar só os que estão no mínimo ou abaixo"
+          >
+            <span className={css.indicadorRotulo}>
+              <Icone nome="carrinho" tamanho={18} /> Abaixo do mínimo
+            </span>
+            <span className={css.indicadorValor}>{abaixoMinimo}</span>
+            <span className={css.indicadorDetalhe}>{abaixoMinimo === 0 ? 'Nada para repor' : 'Para repor'}</span>
+          </button>
         </section>
       )}
 

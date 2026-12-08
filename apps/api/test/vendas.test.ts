@@ -399,6 +399,7 @@ describe('lista do dia', () => {
         { forma: 'PIX', contaRecebimento: 'C6', valorCentavos: 1000 },
       ],
       canceladas: { quantidade: 1, totalCentavos: 2400 },
+      devolucoes: { quantidade: 0, totalCentavos: 0 },
     });
   });
 

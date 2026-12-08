@@ -25,6 +25,8 @@ export interface VendaResumo {
   canceladaEm: string | null;
   canceladaPorNome: string | null;
   motivoCancelamento: string | null;
+  /** Soma das devoluções parciais (Q-015). Opcional enquanto houver API sem o campo. */
+  devolvidoCentavos?: number;
 }
 
 export interface VendaDoDia extends VendaResumo {
@@ -40,6 +42,8 @@ export interface TotaisDia {
   porForma: Record<FormaPagamento, number>;
   porConta: { forma: FormaPagamento; contaRecebimento: string | null; valorCentavos: number }[];
   canceladas: { quantidade: number; totalCentavos: number };
+  /** Devoluções parciais feitas no dia (já descontadas do total e das formas). */
+  devolucoes?: { quantidade: number; totalCentavos: number };
 }
 
 export interface RespostaVendasDia {
@@ -51,6 +55,9 @@ export interface RespostaVendasDia {
 /** GET /api/vendas/:id */
 export interface VendaDetalhe extends VendaResumo {
   itens: {
+    /** Id do item (para devolver). Opcional enquanto houver API sem o campo. */
+    id?: string;
+    devolvidoMilesimos?: number;
     produtoId: string;
     nome: string;
     unidade: string;
@@ -63,6 +70,18 @@ export interface VendaDetalhe extends VendaResumo {
     origemPeso: string | null;
   }[];
   pagamentos: { forma: FormaPagamento; valorCentavos: number; recebidoCentavos: number | null; contaRecebimento: string | null }[];
+  devolucoes?: DevolucaoRegistrada[];
+}
+
+/** Devolução parcial gravada (POST /api/vendas/:id/devolucoes; Q-015). */
+export interface DevolucaoRegistrada {
+  id: string;
+  motivo: string;
+  valorCentavos: number;
+  usuarioNome: string;
+  criadaEm: string;
+  itens: { itemId: string; nome: string; unidade: string; quantidadeMilesimos: number }[];
+  pagamentos: { forma: FormaPagamento; valorCentavos: number }[];
 }
 
 export interface LinhaFechamento {

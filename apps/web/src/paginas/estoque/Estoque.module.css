@@ -13,6 +13,9 @@
 }
 .indicador { display: grid; gap: var(--esp-1); padding: var(--esp-4); border-right: 1px solid var(--cor-linha); }
 .indicador:last-child { border-right: 0; }
+/* Indicador clicável (abaixo do mínimo → aplica o filtro). */
+button.indicador { font: inherit; color: inherit; text-align: left; background: none; border-top: 0; border-bottom: 0; border-left: 0; cursor: pointer; }
+button.indicador:hover { background: var(--cor-superficie-2); }
 .indicadorRotulo { display: flex; align-items: center; gap: var(--esp-2); color: var(--cor-tinta-suave); font-size: var(--texto-pp); font-weight: 700; }
 .indicadorRotulo svg { color: var(--cor-folha); }
 .indicadorValor { font-family: var(--fonte-titulo); font-size: var(--texto-xg); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }

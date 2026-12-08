@@ -88,4 +88,8 @@ export interface Produto {
   reservadoMilesimos: number;
   site: unknown;
   atualizadoEm: string;
+  /** Estoque mínimo em milésimos (null = sem mínimo). Opcional enquanto houver API sem o campo. */
+  estoqueMinimoMilesimos?: number | null;
+  /** Saldo igual ou abaixo do mínimo (dominio/estoque.ts abaixoDoMinimo). */
+  abaixoDoMinimo?: boolean;
 }

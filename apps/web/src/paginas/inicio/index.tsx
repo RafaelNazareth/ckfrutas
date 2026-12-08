@@ -10,7 +10,7 @@ import { variacao } from '@frutas/dominio';
 import type { RespostaVendasDia } from '../caixa/fechamento.ts';
 import type { RelatorioVendas } from '../relatorios/tipos.ts';
 import { Variacao } from '../relatorios/pecas.tsx';
-import { fatiasPorCanal, fatiasPorForma, produtosEmAlerta, resumoFiado, ticketMedio, ultimos30Dias } from './painel.ts';
+import { contarParaRepor, fatiasPorCanal, fatiasPorForma, produtosEmAlerta, resumoFiado, ticketMedio, ultimos30Dias } from './painel.ts';
 import css from './Painel.module.css';
 
 /** Rota / — painel do dia: caixa, fiado a receber, quem mais deve e estoque em alerta. */
@@ -33,6 +33,7 @@ export function PaginaInicio() {
   const totais = vendas.dados?.totais;
   const fiado = resumoFiado(saldos.dados, 6);
   const alertas = produtosEmAlerta(produtos.dados);
+  const paraRepor = contarParaRepor(produtos.dados);
   const fatias = totais ? fatiasPorForma(totais.porForma) : [];
 
   return (
@@ -117,9 +118,11 @@ export function PaginaInicio() {
                 ? 'Não carregou'
                 : !produtos.dados
                   ? 'Carregando…'
-                  : alertas.length === 1
-                    ? 'produto zerado ou esgotado'
-                    : 'produtos zerados ou esgotados'
+                  : paraRepor > 0
+                    ? `${paraRepor} no estoque mínimo ou abaixo`
+                    : alertas.length === 1
+                      ? 'produto zerado ou esgotado'
+                      : 'produtos zerados ou esgotados'
             }
           />
         )}
@@ -243,7 +246,7 @@ export function PaginaInicio() {
               ) : !produtos.dados ? (
                 <Carregando />
               ) : alertas.length === 0 ? (
-                <p className={`painel__corpo texto-suave`}>Tudo com saldo. Nada esgotado.</p>
+                <p className={`painel__corpo texto-suave`}>Tudo com saldo e acima do mínimo. Nada esgotado.</p>
               ) : (
                 <ul className={css.alertas}>
                   {alertas.slice(0, 6).map((p) => (
@@ -255,6 +258,10 @@ export function PaginaInicio() {
                         </span>
                         {p.esgotadoManual ? (
                           <span className="selo selo--alerta">Esgotado</span>
+                        ) : p.saldoMilesimos > 0 && p.abaixoDoMinimo ? (
+                          <span className="selo selo--alerta numero" title="No estoque mínimo ou abaixo">
+                            Repor · {formatarQuantidade(p.saldoMilesimos, p.unidade)}
+                          </span>
                         ) : (
                           <span className={`selo ${p.saldoMilesimos < 0 ? 'selo--perigo' : 'selo--alerta'} numero`}>
                             {formatarQuantidade(p.saldoMilesimos, p.unidade)}

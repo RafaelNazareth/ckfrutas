@@ -1,6 +1,13 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { ehUnidade, validarMovimentacao, validarQuantidade, type TipoMovimentacao } from '@frutas/dominio';
+import {
+  ehUnidade,
+  faltaParaMinimo,
+  listaReposicao,
+  validarMovimentacao,
+  validarQuantidade,
+  type TipoMovimentacao,
+} from '@frutas/dominio';
 import { ErroHttp, ErroIntegridade, exigir, instanteOpcional, validar } from '../http.ts';
 import { num, type Executor } from '../banco.ts';
 import { uuidv7 } from '../util.ts';
@@ -152,6 +159,39 @@ export async function rotasEstoque(app: FastifyInstance): Promise<void> {
       return aplicarMovimentacao(tx, { ...d, usuarioId: usuario.id, origemTipo: d.tipo });
     });
     return reply.status(201).send({ saldoMilesimos: saldo });
+  });
+
+  /** Lista de reposição: produtos ativos com saldo <= estoque mínimo (regra em dominio/estoque.ts). */
+  app.get('/api/estoque/reposicao', async (req) => {
+    exigir(req, 'consulta.catalogo');
+    const linhas = await banco.query<{
+      id: string;
+      codigo_curto: number;
+      nome: string;
+      unidade: string;
+      ativo: boolean;
+      esgotado_manual: boolean;
+      estoque_minimo_milesimos: unknown;
+      saldo: unknown;
+    }>(
+      `SELECT p.id, p.codigo_curto, p.nome, p.unidade, p.ativo, p.esgotado_manual, p.estoque_minimo_milesimos,
+              coalesce(s.quantidade_milesimos, 0) AS saldo
+         FROM produto p LEFT JOIN saldo_estoque s ON s.produto_id = p.id
+        WHERE p.ativo AND p.estoque_minimo_milesimos IS NOT NULL`,
+    );
+    const produtos = listaReposicao(
+      linhas.map((l) => ({
+        id: l.id,
+        codigoCurto: l.codigo_curto,
+        nome: l.nome,
+        unidade: l.unidade,
+        ativo: l.ativo,
+        esgotadoManual: l.esgotado_manual,
+        saldoMilesimos: num(l.saldo),
+        estoqueMinimoMilesimos: num(l.estoque_minimo_milesimos),
+      })),
+    ).map((p) => ({ ...p, faltaMilesimos: faltaParaMinimo(p.saldoMilesimos, p.estoqueMinimoMilesimos) }));
+    return { quantidade: produtos.length, produtos };
   });
 
   app.get('/api/estoque/:produtoId/movimentacoes', async (req) => {

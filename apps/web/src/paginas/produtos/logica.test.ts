@@ -120,8 +120,22 @@ describe('formulário', () => {
       descricaoSite: null,
       codigosBarras: [],
       botaoCaixa: false,
+      estoqueMinimoMilesimos: null,
     });
     expect(corpoNovoProduto({ ...f, botaoCaixa: true })).toMatchObject({ botaoCaixa: true });
+  });
+
+  it('estoque mínimo: vazio = sem mínimo; PATCH só quando muda', () => {
+    const original = produto({ estoqueMinimoMilesimos: 5000 });
+    const f = formularioDeProduto(original);
+    expect(f.estoqueMinimoMilesimos).toBe(5000);
+    expect(corpoAlteracoes(original, f)).toEqual({});
+    expect(corpoAlteracoes(original, { ...f, estoqueMinimoMilesimos: null })).toEqual({ estoqueMinimoMilesimos: null });
+    // produto sem o campo (API antiga) conta como sem mínimo
+    expect(corpoAlteracoes(produto({}), formularioDeProduto(produto({})))).toEqual({});
+    expect(corpoAlteracoes(produto({}), { ...formularioDeProduto(produto({})), estoqueMinimoMilesimos: 3000 })).toEqual({
+      estoqueMinimoMilesimos: 3000,
+    });
   });
 
   it('tecla rápida do caixa: formulário traz o botão; PATCH só manda o que mudou', () => {

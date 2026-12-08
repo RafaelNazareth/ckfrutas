@@ -7,6 +7,7 @@ import {
   FORMAS_PAGAMENTO,
   FUSO_LOJA,
   UNIDADES,
+  calcularDevolucao,
   calcularVenda,
   eanDoLivrinho,
   ehUnidade,
@@ -608,10 +609,12 @@ interface LinhaVenda {
   cancelada_em: unknown;
   cancelada_por_nome: string | null;
   motivo_cancelamento: string | null;
+  devolvido_centavos: unknown;
 }
 
 const SELECT_VENDA = `
-  SELECT v.*, d.nome AS dispositivo_nome, u.nome AS usuario_nome, c.nome AS cliente_nome, uc.nome AS cancelada_por_nome
+  SELECT v.*, d.nome AS dispositivo_nome, u.nome AS usuario_nome, c.nome AS cliente_nome, uc.nome AS cancelada_por_nome,
+         (SELECT coalesce(sum(dv.valor_centavos), 0) FROM devolucao_venda dv WHERE dv.venda_id = v.id) AS devolvido_centavos
     FROM venda v
     JOIN usuario u ON u.id = v.usuario_id
     LEFT JOIN dispositivo d ON d.id = v.dispositivo_id
@@ -640,6 +643,8 @@ function cabecalhoVenda(l: LinhaVenda) {
     canceladaEm: l.cancelada_em === null ? null : iso(l.cancelada_em),
     canceladaPorNome: l.cancelada_por_nome,
     motivoCancelamento: l.motivo_cancelamento,
+    /** Soma das devoluções parciais desta venda (Q-015); o total da venda não muda. */
+    devolvidoCentavos: num(l.devolvido_centavos),
   };
 }
 
@@ -647,16 +652,38 @@ async function buscarVenda(db: Executor, id: string) {
   const [l] = await db.query<LinhaVenda>(`${SELECT_VENDA} WHERE v.id = $1`, [id]);
   if (!l) throw new ErroHttp(404, 'venda não encontrada');
   const itens = await db.query<Record<string, unknown>>(
-    'SELECT * FROM item_venda WHERE venda_id = $1 ORDER BY ordem',
+    `SELECT i.*, (SELECT coalesce(sum(x.quantidade_milesimos), 0) FROM item_devolucao x WHERE x.item_venda_id = i.id) AS devolvido
+       FROM item_venda i WHERE i.venda_id = $1 ORDER BY i.ordem`,
     [id],
   );
   const pagamentos = await db.query<Record<string, unknown>>(
     'SELECT * FROM pagamento_venda WHERE venda_id = $1 ORDER BY ordem',
     [id],
   );
+  const devolucoes = await db.query<{ id: string; motivo: string; valor_centavos: unknown; usuario_nome: string; criada_em: unknown }>(
+    `SELECT d.id, d.motivo, d.valor_centavos, u.nome AS usuario_nome, d.criada_em
+       FROM devolucao_venda d JOIN usuario u ON u.id = d.usuario_id
+      WHERE d.venda_id = $1 ORDER BY d.criada_em, d.id`,
+    [id],
+  );
+  const itensDev = await db.query<{ devolucao_id: string; item_venda_id: string; nome: string; unidade: string; quantidade_milesimos: unknown }>(
+    `SELECT x.devolucao_id, x.item_venda_id, i.nome_snapshot AS nome, i.unidade_snapshot AS unidade, x.quantidade_milesimos
+       FROM item_devolucao x JOIN item_venda i ON i.id = x.item_venda_id JOIN devolucao_venda d ON d.id = x.devolucao_id
+      WHERE d.venda_id = $1 ORDER BY i.ordem`,
+    [id],
+  );
+  const pagsDev = await db.query<{ devolucao_id: string; forma: FormaPagamento; valor_centavos: unknown }>(
+    `SELECT p.devolucao_id, p.forma, p.valor_centavos
+       FROM pagamento_devolucao p JOIN devolucao_venda d ON d.id = p.devolucao_id
+      WHERE d.venda_id = $1 ORDER BY p.id`,
+    [id],
+  );
   return {
     ...cabecalhoVenda(l),
     itens: itens.map((i) => ({
+      id: i.id as string,
+      /** Quanto deste item já foi devolvido (Q-015). */
+      devolvidoMilesimos: num(i.devolvido),
       produtoId: i.produto_id,
       nome: i.nome_snapshot,
       unidade: i.unidade_snapshot,
@@ -673,6 +700,20 @@ async function buscarVenda(db: Executor, id: string) {
       valorCentavos: num(p.valor_centavos),
       recebidoCentavos: p.recebido_centavos === null ? null : num(p.recebido_centavos),
       contaRecebimento: p.conta_recebimento,
+    })),
+    /** Devoluções parciais (Q-015), da mais antiga para a mais nova. */
+    devolucoes: devolucoes.map((d) => ({
+      id: d.id,
+      motivo: d.motivo,
+      valorCentavos: num(d.valor_centavos),
+      usuarioNome: d.usuario_nome,
+      criadaEm: iso(d.criada_em),
+      itens: itensDev
+        .filter((x) => x.devolucao_id === d.id)
+        .map((x) => ({ itemId: x.item_venda_id, nome: x.nome, unidade: x.unidade, quantidadeMilesimos: num(x.quantidade_milesimos) })),
+      pagamentos: pagsDev
+        .filter((p) => p.devolucao_id === d.id)
+        .map((p) => ({ forma: p.forma, valorCentavos: num(p.valor_centavos) })),
     })),
   };
 }
@@ -786,14 +827,31 @@ export async function rotasVendas(app: FastifyInstance): Promise<void> {
        WHERE ${filtroDia} ORDER BY v.criada_em, v.id`,
       [data, FUSO_LOJA],
     );
+    // Devoluções parciais (Q-015) entram NO DIA EM QUE FORAM FEITAS, descontando da forma/conta original.
+    const devolucaoNoDia = `(d.criada_em AT TIME ZONE $2)::date = $1::date`;
     const pagamentos = await banco.query<{ forma: FormaPagamento; conta: string | null; valor: unknown }>(
-      `SELECT p.forma, p.conta_recebimento AS conta, sum(p.valor_centavos) AS valor
-         FROM pagamento_venda p JOIN venda v ON v.id = p.venda_id
-        WHERE ${filtroDia} AND v.status = 'CONCLUIDA'
-        GROUP BY p.forma, p.conta_recebimento
-        ORDER BY p.forma, p.conta_recebimento NULLS FIRST`,
+      `SELECT x.forma, x.conta, sum(x.valor) AS valor
+         FROM (SELECT p.forma, p.conta_recebimento AS conta, p.valor_centavos AS valor
+                 FROM pagamento_venda p JOIN venda v ON v.id = p.venda_id
+                WHERE ${filtroDia} AND v.status = 'CONCLUIDA'
+               UNION ALL
+               SELECT pd.forma, p.conta_recebimento, -pd.valor_centavos
+                 FROM pagamento_devolucao pd
+                 JOIN pagamento_venda p ON p.id = pd.pagamento_venda_id
+                 JOIN devolucao_venda d ON d.id = pd.devolucao_id
+                 JOIN venda v ON v.id = d.venda_id
+                WHERE ${devolucaoNoDia} AND v.status = 'CONCLUIDA') x
+        GROUP BY x.forma, x.conta
+        ORDER BY x.forma, x.conta NULLS FIRST`,
       [data, FUSO_LOJA],
     );
+    const [dev] = await banco.query<{ quantidade: unknown; total: unknown }>(
+      `SELECT count(*) AS quantidade, coalesce(sum(d.valor_centavos), 0) AS total
+         FROM devolucao_venda d JOIN venda v ON v.id = d.venda_id
+        WHERE ${devolucaoNoDia} AND v.status = 'CONCLUIDA'`,
+      [data, FUSO_LOJA],
+    );
+    const devolucoes = { quantidade: num(dev?.quantidade), totalCentavos: num(dev?.total) };
     const vendas = linhas.map((l) => ({
       ...cabecalhoVenda(l),
       quantidadeItens: num(l.quantidade_itens),
@@ -809,12 +867,15 @@ export async function rotasVendas(app: FastifyInstance): Promise<void> {
       vendas,
       totais: {
         quantidadeVendas: concluidas.length,
-        totalCentavos: soma(concluidas.map((v) => v.totalCentavos)),
+        /** Vendas concluídas do dia menos as devoluções feitas no dia. */
+        totalCentavos: soma(concluidas.map((v) => v.totalCentavos)) - devolucoes.totalCentavos,
         descontoCentavos: soma(concluidas.map((v) => v.descontoCentavos)),
         trocoCentavos: soma(concluidas.map((v) => v.trocoCentavos)),
         porForma,
         porConta: pagamentos.map((p) => ({ forma: p.forma, contaRecebimento: p.conta, valorCentavos: num(p.valor) })),
         canceladas: { quantidade: canceladas.length, totalCentavos: soma(canceladas.map((v) => v.totalCentavos)) },
+        /** Devoluções parciais feitas neste dia (já descontadas do total e das formas). */
+        devolucoes,
       },
     };
   });
@@ -840,6 +901,11 @@ export async function rotasVendas(app: FastifyInstance): Promise<void> {
       );
       if (!v) throw new ErroHttp(404, 'venda não encontrada');
       if (v.status === 'CANCELADA') throw new ErroHttp(409, 'venda já está cancelada');
+      // PROVISÓRIO (Q-015): com devolução parcial, cancelar devolveria de novo o que já voltou (estoque, gaveta).
+      const [jaDevolvida] = await tx.query('SELECT 1 FROM devolucao_venda WHERE venda_id = $1 LIMIT 1', [id]);
+      if (jaDevolvida) {
+        throw new ErroHttp(409, 'esta venda já teve devolução de itens; para desfazer o resto, use "Devolver itens"');
+      }
       await tx.query(
         `UPDATE venda SET status = 'CANCELADA', cancelada_em = now(), cancelada_por = $2, motivo_cancelamento = $3
           WHERE id = $1`,
@@ -883,5 +949,166 @@ export async function rotasVendas(app: FastifyInstance): Promise<void> {
       }
     });
     return buscarVenda(banco, id);
+  });
+
+  /**
+   * Devolução parcial de itens de venda concluída (PROVISÓRIO: Q-015 — prazo, quem pode e como devolve o dinheiro;
+   * hoje `venda.devolver` = ADMIN). Regras de conta em dominio/devolucao.ts. Não apaga nada:
+   *  - estoque volta por movimentação DEVOLUCAO (origem = a devolução);
+   *  - parte paga no fiado vira ESTORNO_DEBITO do débito da venda;
+   *  - parte em dinheiro sai da gaveta da sessão aberta do caixa da venda (se houver; senão fica só registrada);
+   *  - Pix/cartão ficam registrados para a loja devolver na maquininha/conta (o sistema não estorna no banco).
+   * `id` opcional (gerado na tela): reenviar o mesmo pedido devolve o que já foi gravado (200), sem duplicar.
+   */
+  app.post('/api/vendas/:id/devolucoes', async (req, reply) => {
+    const usuario = exigir(req, 'venda.devolver');
+    const vendaId = validar(parametroId, req.params).id.toLowerCase();
+    const d = validar(
+      z.object({
+        id: z.uuid().optional(),
+        motivo: z.string().trim().min(3).max(300),
+        itens: z
+          .array(z.object({ itemId: z.uuid(), quantidadeMilesimos: z.number().int().positive() }))
+          .min(1)
+          .max(200),
+      }),
+      req.body,
+    );
+    const devolucaoId = (d.id ?? uuidv7()).toLowerCase();
+    const nova = await banco.transacao(async (tx) => {
+      const [v] = await tx.query<{
+        status: string;
+        sequencia: unknown;
+        dispositivo_id: string;
+        subtotal_centavos: unknown;
+        total_centavos: unknown;
+      }>('SELECT status, sequencia, dispositivo_id, subtotal_centavos, total_centavos FROM venda WHERE id = $1 FOR UPDATE', [
+        vendaId,
+      ]);
+      if (!v) throw new ErroHttp(404, 'venda não encontrada');
+      const [existente] = await tx.query<{ venda_id: string }>('SELECT venda_id FROM devolucao_venda WHERE id = $1', [devolucaoId]);
+      if (existente) {
+        if (existente.venda_id !== vendaId) throw new ErroHttp(409, 'já existe outra devolução com este id');
+        return false;
+      }
+      if (v.status !== 'CONCLUIDA') throw new ErroHttp(409, 'venda cancelada não aceita devolução');
+
+      const itensVenda = await tx.query<{
+        id: string;
+        produto_id: string;
+        nome_snapshot: string;
+        unidade_snapshot: string;
+        quantidade_milesimos: unknown;
+        subtotal_centavos: unknown;
+        devolvido: unknown;
+      }>(
+        `SELECT i.id, i.produto_id, i.nome_snapshot, i.unidade_snapshot, i.quantidade_milesimos, i.subtotal_centavos,
+                (SELECT coalesce(sum(x.quantidade_milesimos), 0) FROM item_devolucao x WHERE x.item_venda_id = i.id) AS devolvido
+           FROM item_venda i WHERE i.venda_id = $1 ORDER BY i.ordem`,
+        [vendaId],
+      );
+      const pagamentosVenda = await tx.query<{ id: string; forma: FormaPagamento; valor_centavos: unknown; devolvido: unknown }>(
+        `SELECT p.id, p.forma, p.valor_centavos,
+                (SELECT coalesce(sum(x.valor_centavos), 0) FROM pagamento_devolucao x WHERE x.pagamento_venda_id = p.id) AS devolvido
+           FROM pagamento_venda p WHERE p.venda_id = $1 ORDER BY p.ordem`,
+        [vendaId],
+      );
+      const calc = calcularDevolucao({
+        subtotalVendaCentavos: num(v.subtotal_centavos),
+        totalVendaCentavos: num(v.total_centavos),
+        itens: itensVenda.map((i) => ({
+          itemId: i.id,
+          nome: i.nome_snapshot,
+          unidade: i.unidade_snapshot,
+          quantidadeMilesimos: num(i.quantidade_milesimos),
+          subtotalCentavos: num(i.subtotal_centavos),
+          devolvidoMilesimos: num(i.devolvido),
+        })),
+        pagamentos: pagamentosVenda.map((p) => ({
+          pagamentoId: p.id,
+          forma: p.forma,
+          valorCentavos: num(p.valor_centavos),
+          devolvidoCentavos: num(p.devolvido),
+        })),
+        pedido: d.itens.map((i) => ({ itemId: i.itemId.toLowerCase(), quantidadeMilesimos: i.quantidadeMilesimos })),
+      });
+
+      const dinheiro = calc.pagamentos.filter((p) => p.forma === 'DINHEIRO').reduce((s, p) => s + p.valorCentavos, 0);
+      let sessaoId: string | null = null;
+      if (dinheiro > 0) {
+        const [s] = await tx.query<{ id: string }>(
+          'SELECT id FROM sessao_caixa WHERE dispositivo_id = $1 AND fechada_em IS NULL FOR UPDATE',
+          [v.dispositivo_id],
+        );
+        sessaoId = s?.id ?? null;
+      }
+
+      await tx.query(
+        `INSERT INTO devolucao_venda (id, venda_id, motivo, valor_centavos, usuario_id, sessao_caixa_id)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [devolucaoId, vendaId, d.motivo, calc.valorCentavos, usuario.id, sessaoId],
+      );
+      const porItem = new Map(itensVenda.map((i) => [i.id, i]));
+      for (const i of calc.itens) {
+        await tx.query(
+          `INSERT INTO item_devolucao (id, devolucao_id, item_venda_id, produto_id, quantidade_milesimos, valor_bruto_centavos)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [uuidv7(), devolucaoId, i.itemId, porItem.get(i.itemId)!.produto_id, i.quantidadeMilesimos, i.valorBrutoCentavos],
+        );
+      }
+      for (const p of calc.pagamentos) {
+        await tx.query(
+          `INSERT INTO pagamento_devolucao (id, devolucao_id, pagamento_venda_id, forma, valor_centavos)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [uuidv7(), devolucaoId, p.pagamentoId, p.forma, p.valorCentavos],
+        );
+      }
+
+      // Estoque volta (mesma ordem por produto_id das outras rotas: sem deadlock).
+      const voltas = calc.itens
+        .map((i) => ({ produtoId: porItem.get(i.itemId)!.produto_id, q: i.quantidadeMilesimos }))
+        .sort((a, b) => (a.produtoId < b.produtoId ? -1 : a.produtoId > b.produtoId ? 1 : 0));
+      for (const x of voltas) {
+        await aplicarMovimentacao(tx, {
+          produtoId: x.produtoId,
+          tipo: 'DEVOLUCAO',
+          deltaMilesimos: x.q,
+          motivo: d.motivo,
+          origemTipo: 'DEVOLUCAO',
+          origemId: devolucaoId,
+          usuarioId: usuario.id,
+        });
+      }
+
+      // Parte do fiado: estorna o débito da venda (só o que ainda resta dele; mesmo FOR UPDATE da rota do fiado).
+      let fiado = calc.pagamentos.filter((p) => p.forma === 'FIADO').reduce((s, p) => s + p.valorCentavos, 0);
+      if (fiado > 0) {
+        const debitos = await tx.query<{ id: string; cliente_id: string; valor_centavos: unknown }>(
+          `SELECT id, cliente_id, valor_centavos FROM lancamento_fiado
+            WHERE venda_id = $1 AND tipo = 'DEBITO' ORDER BY id FOR UPDATE`,
+          [vendaId],
+        );
+        for (const deb of debitos) {
+          if (fiado <= 0) break;
+          const [{ ja = 0 } = {}] = await tx.query<{ ja: unknown }>(
+            'SELECT coalesce(sum(valor_centavos), 0) AS ja FROM lancamento_fiado WHERE estorna_id = $1',
+            [deb.id],
+          );
+          const valor = Math.min(fiado, num(deb.valor_centavos) - num(ja));
+          if (valor <= 0) continue;
+          await tx.query(
+            `INSERT INTO lancamento_fiado (id, cliente_id, tipo, valor_centavos, descricao, venda_id, estorna_id, usuario_id, ocorrido_em)
+             VALUES ($1, $2, 'ESTORNO_DEBITO', $3, $4, $5, $6, $7, now())`,
+            [uuidv7(), deb.cliente_id, valor, `Devolução na venda nº ${num(v.sequencia)}: ${d.motivo}`, vendaId, deb.id, usuario.id],
+          );
+          fiado -= valor;
+        }
+        if (fiado > 0 && debitos.length > 0) {
+          throw new ErroHttp(409, 'o débito desta venda no fiado já foi estornado; confira o extrato do cliente antes de devolver');
+        }
+      }
+      return true;
+    });
+    return reply.status(nova ? 201 : 200).send(await buscarVenda(banco, vendaId));
   });
 }

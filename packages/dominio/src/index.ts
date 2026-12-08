@@ -16,3 +16,4 @@ export * from './pix.ts';
 export * from './aviseMe.ts';
 export * from './margem.ts';
 export * from './despesas.ts';
+export * from './devolucao.ts';

@@ -90,9 +90,17 @@ async function montarSessao(db: Executor, s: LinhaSessao) {
     usuarioNome: m.usuario_nome,
     criadoEm: iso(m.criado_em),
   }));
+  // Devoluções parciais (Q-015) pagas em dinheiro por esta gaveta (rotas/vendas.ts grava a sessão aberta na hora).
+  const [devolvido = { total: 0 }] = await db.query<{ total: unknown }>(
+    `SELECT coalesce(sum(p.valor_centavos), 0) AS total
+       FROM pagamento_devolucao p JOIN devolucao_venda d ON d.id = p.devolucao_id
+      WHERE d.sessao_caixa_id = $1 AND p.forma = 'DINHEIRO'`,
+    params,
+  );
   const gaveta = calcularGaveta({
     fundoCentavos: num(s.fundo_centavos),
     vendasDinheiroCentavos: porForma.DINHEIRO,
+    devolucoesDinheiroCentavos: num(devolvido.total),
     movimentos: movs,
   });
   const fechada = s.fechada_em !== null && s.fechada_em !== undefined;

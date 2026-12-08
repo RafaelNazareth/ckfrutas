@@ -14,6 +14,8 @@ import {
   totalPorConta,
   type LinhaFechamento, type RespostaVendasDia, type VendaDetalhe, type VendaDoDia } from './fechamento.ts';
 import { obterArmazenamento } from './useCaixa.ts';
+import { itensParaDevolver } from './devolucao.ts';
+import { FormDevolucao } from './FormDevolucao.tsx';
 import css from './Vendas.module.css';
 
 export function TelaVendas() {
@@ -75,7 +77,13 @@ export function TelaVendas() {
       {t && dados && (
         <>
           <section className={css.indicadores} aria-label="Resumo do dia">
-            <Indicador icone="grafico" rotulo="Total vendido" valor={formatarDinheiro(t.totalCentavos)} detalhe="Sem as canceladas" />
+            <Indicador icone="grafico" rotulo="Total vendido" valor={formatarDinheiro(t.totalCentavos)}
+              detalhe={
+                t.devolucoes && t.devolucoes.quantidade > 0
+                  ? `Sem as canceladas e com ${formatarDinheiro(t.devolucoes.totalCentavos)} devolvidos`
+                  : 'Sem as canceladas'
+              }
+            />
             <Indicador
               icone="carrinho"
               rotulo="Vendas válidas"
@@ -129,6 +137,11 @@ export function TelaVendas() {
                   v.status === 'CANCELADA' ? (
                     <span className={css.cancelada}>
                       <span className="selo selo--perigo">Cancelada</span> <s>{formatarDinheiro(v.totalCentavos)}</s>
+                    </span>
+                  ) : (v.devolvidoCentavos ?? 0) > 0 ? (
+                    <span className={css.cancelada}>
+                      <span className="selo selo--alerta">Devolvido {formatarDinheiro(v.devolvidoCentavos ?? 0)}</span>
+                      <strong>{formatarDinheiro(v.totalCentavos)}</strong>
                     </span>
                   ) : (
                     <strong>{formatarDinheiro(v.totalCentavos)}</strong>
@@ -203,6 +216,7 @@ function DetalheVenda({ id, aoFechar, aoCancelar }: { id: string; aoFechar: () =
   const avisos = useAvisos();
   const { dados: v, erro, carregando, recarregar } = useConsulta<VendaDetalhe>(`/api/vendas/${id}`);
   const [cancelando, setCancelando] = useState(false);
+  const [devolvendo, setDevolvendo] = useState(false);
   const [motivo, setMotivo] = useState('');
   const [erroMotivo, setErroMotivo] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
@@ -304,11 +318,52 @@ function DetalheVenda({ id, aoFechar, aoCancelar }: { id: string; aoFechar: () =
           </ul>
           {v.observacao && <p>Obs.: {v.observacao}</p>}
 
-          {v.status === 'CONCLUIDA' && pode('venda.cancelar') && !cancelando && (
+          {(v.devolucoes?.length ?? 0) > 0 && (
+            <>
+              <h3 className={css.subtitulo}>Devoluções</h3>
+              <ul className={css.devolucoes}>
+                {v.devolucoes!.map((d) => (
+                  <li key={d.id}>
+                    <span className={css.devolucaoLinha}>
+                      <span>
+                        {formatarDataHora(d.criadaEm)} · {d.usuarioNome}
+                      </span>
+                      <strong className="numero">−{formatarDinheiro(d.valorCentavos)}</strong>
+                    </span>
+                    <span>{d.itens.map((i) => `${quantidadeComUnidade(i.quantidadeMilesimos, i.unidade)} ${i.nome}`).join(', ')}</span>
+                    <span className="texto-suave">
+                      {d.pagamentos.map((p) => `${ROTULO_FORMA[p.forma] ?? p.forma} ${formatarDinheiro(p.valorCentavos)}`).join(' + ')} · {d.motivo}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          {devolvendo && (
+            <FormDevolucao
+              venda={v}
+              aoVoltar={() => setDevolvendo(false)}
+              aoDevolver={() => {
+                setDevolvendo(false);
+                recarregar();
+                aoCancelar();
+              }}
+            />
+          )}
+
+          {v.status === 'CONCLUIDA' && !cancelando && !devolvendo && (
             <div className="botoes">
-              <Botao variante="perigo" onClick={() => setCancelando(true)}>
-                Cancelar venda
-              </Botao>
+              {pode('venda.devolver') && itensParaDevolver(v).length > 0 && (
+                <Botao variante="secundario" onClick={() => setDevolvendo(true)}>
+                  Devolver itens
+                </Botao>
+              )}
+              {pode('venda.cancelar') && (v.devolvidoCentavos ?? 0) === 0 && (
+                <Botao variante="perigo" onClick={() => setCancelando(true)}>
+                  Cancelar venda
+                </Botao>
+              )}
             </div>
           )}
           {cancelando && (

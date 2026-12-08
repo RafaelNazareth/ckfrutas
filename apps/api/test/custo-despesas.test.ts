@@ -235,7 +235,7 @@ describe('resultado do período', () => {
       resultadoCentavos: 13_698 - 2_700 - 53_000,
     });
     expect(r.corpo.detalhes.vendasPorCanal).toEqual({ BALCAO: 6898, ATACADO: 10_000, SITE: 0 });
-    expect(r.corpo.detalhes.devolucoes).toEqual({ balcaoCanceladas: 1200, atacadoEstornos: 2000, siteCancelados: 0 });
+    expect(r.corpo.detalhes.devolucoes).toEqual({ balcaoCanceladas: 1200, balcaoDevolucoes: 0, atacadoEstornos: 2000, siteCancelados: 0 });
     expect(r.corpo.detalhes.receitaSemCustoCentavos).toBe(500);
     expect(r.corpo.detalhes.atacadoSemCustoCentavos).toBe(8000);
     expect(r.corpo.detalhes.comprasNoPeriodoCentavos).toBe(15_000);

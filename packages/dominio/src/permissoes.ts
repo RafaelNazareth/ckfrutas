@@ -45,6 +45,8 @@ export const ACOES = {
   'pedido.confirmar_pagamento': { perfis: ['ADMIN'], pendente: true, descricao: 'Confirmar que o Pix do pedido do site caiu na conta' },
   // PROVISÓRIO (IF-25): quem lança despesas ainda não foi decidido; por ora só ADMIN. Ver com `consulta.relatorios`.
   'despesa.lancar': { perfis: ['ADMIN'], pendente: true, descricao: 'Lançar e estornar despesas da loja' },
+  // PROVISÓRIO: Q-015 — devolução parcial no balcão (prazo, quem pode e como devolve o dinheiro ainda sem resposta).
+  'venda.devolver': { perfis: ['ADMIN'], pendente: true, descricao: 'Devolver itens de venda concluída' },
 } as const satisfies Record<string, RegraAcao>;
 
 export type Acao = keyof typeof ACOES;

@@ -62,6 +62,8 @@ export interface FormProduto {
   ativo: boolean;
   /** Tecla rápida do caixa (botão com a foto do produto, agrupado pela categoria). */
   botaoCaixa: boolean;
+  /** Estoque mínimo em milésimos (null = sem mínimo, não alerta). */
+  estoqueMinimoMilesimos: number | null;
 }
 
 export function formularioVazio(codigoSugerido: number): FormProduto {
@@ -77,6 +79,7 @@ export function formularioVazio(codigoSugerido: number): FormProduto {
     descricaoSite: '',
     ativo: true,
     botaoCaixa: false,
+    estoqueMinimoMilesimos: null,
   };
 }
 
@@ -93,6 +96,7 @@ export function formularioDeProduto(p: Produto): FormProduto {
     descricaoSite: p.descricaoSite ?? '',
     ativo: p.ativo,
     botaoCaixa: p.botaoCaixa,
+    estoqueMinimoMilesimos: p.estoqueMinimoMilesimos ?? null,
   };
 }
 
@@ -123,6 +127,7 @@ export interface CorpoProduto {
   descricaoSite: string | null;
   codigosBarras: string[];
   botaoCaixa: boolean;
+  estoqueMinimoMilesimos: number | null;
 }
 
 /** POST /api/produtos (chame depois de validarFormulario sem erros). */
@@ -138,6 +143,7 @@ export function corpoNovoProduto(f: FormProduto): CorpoProduto {
     descricaoSite: f.descricaoSite.trim() || null,
     codigosBarras: [...f.codigosBarras],
     botaoCaixa: f.botaoCaixa,
+    estoqueMinimoMilesimos: f.estoqueMinimoMilesimos,
   };
 }
 
@@ -164,6 +170,7 @@ export function corpoAlteracoes(original: Produto, f: FormProduto): Partial<Corp
   if (novo.vendidoOnline !== original.vendidoOnline) c.vendidoOnline = novo.vendidoOnline;
   if (novo.descricaoSite !== original.descricaoSite) c.descricaoSite = novo.descricaoSite;
   if (novo.botaoCaixa !== original.botaoCaixa) c.botaoCaixa = novo.botaoCaixa;
+  if (novo.estoqueMinimoMilesimos !== (original.estoqueMinimoMilesimos ?? null)) c.estoqueMinimoMilesimos = novo.estoqueMinimoMilesimos;
   if (!mesmaLista(novo.codigosBarras, original.codigosBarras)) c.codigosBarras = novo.codigosBarras;
   if (f.ativo !== original.ativo) c.ativo = f.ativo;
   return c;
@@ -178,6 +185,7 @@ const MENSAGENS: Record<string, string> = {
   categoriaId: 'Escolha a categoria de novo',
   unidade: 'Escolha a unidade',
   descricaoSite: 'Texto do site muito longo (até 1000 letras)',
+  estoqueMinimoMilesimos: 'Confira o estoque mínimo',
 };
 
 export function errosPorCampo(daApi: Record<string, string>): Record<string, string> {

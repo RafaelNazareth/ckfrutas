@@ -1,6 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import {
+  abaixoDoMinimo,
+  validarEstoqueMinimo,
   eanDoLivrinho,
   eanValido,
   ehUnidade,
@@ -35,6 +37,8 @@ const produtoBase = z.object({
   /** Tecla rápida do caixa (botão com ícone, agrupado pela categoria). */
   botaoCaixa: z.boolean().optional(),
   icone: iconeSchema.nullable().optional(),
+  /** Estoque mínimo (milésimos; null = sem mínimo). Abaixo dele entra na lista de reposição. */
+  estoqueMinimoMilesimos: z.number().int().min(0).max(1_000_000_000).nullable().optional(),
 });
 
 interface LinhaProduto {
@@ -59,12 +63,14 @@ interface LinhaProduto {
   codigos: string[] | null;
   foto_url_tela: string | null;
   atualizado_em: unknown;
+  estoque_minimo_milesimos: unknown;
 }
 
 const SELECT_PRODUTO = `
   SELECT p.id, p.codigo_curto, p.nome, p.categoria_id, c.nome AS categoria_nome, p.unidade,
          p.preco_centavos, p.preco_atacado_centavos, p.ativo, p.vendido_online, p.esgotado_manual,
          p.margem_seguranca_milesimos, p.descricao_site, p.botao_caixa, p.icone, p.versao, p.atualizado_em,
+         p.estoque_minimo_milesimos,
          ${sqlFotoUrl('p')} AS foto_url_tela,
          coalesce(s.quantidade_milesimos, 0) AS saldo, coalesce(s.reservado_milesimos, 0) AS reservado,
          (SELECT array_agg(cb.codigo ORDER BY cb.codigo) FROM codigo_barras cb WHERE cb.produto_id = p.id AND cb.ativo) AS codigos
@@ -76,6 +82,7 @@ function paraJson(l: LinhaProduto) {
   const saldo = num(l.saldo);
   const reservado = num(l.reservado);
   const margem = num(l.margem_seguranca_milesimos);
+  const minimo = l.estoque_minimo_milesimos === null || l.estoque_minimo_milesimos === undefined ? null : num(l.estoque_minimo_milesimos);
   return {
     id: l.id,
     codigoCurto: l.codigo_curto,
@@ -107,6 +114,9 @@ function paraJson(l: LinhaProduto) {
       vendidoOnline: l.vendido_online && l.ativo,
     }),
     atualizadoEm: iso(l.atualizado_em),
+    /** Estoque mínimo (null = sem mínimo) e se o saldo está igual/abaixo dele (dominio/estoque.ts). */
+    estoqueMinimoMilesimos: minimo,
+    abaixoDoMinimo: abaixoDoMinimo(saldo, minimo),
   };
 }
 
@@ -232,12 +242,14 @@ export async function rotasProdutos(app: FastifyInstance): Promise<void> {
   app.post('/api/produtos', async (req, reply) => {
     exigir(req, 'produto.editar');
     const d = validar(produtoBase, req.body);
+    const minimo = ehUnidade(d.unidade) ? validarEstoqueMinimo(d.unidade, d.estoqueMinimoMilesimos) : null;
     const id = uuidv7();
     await banco.transacao(async (tx) => {
       await tx.query(
         `INSERT INTO produto (id, codigo_curto, nome, categoria_id, unidade, preco_centavos, preco_atacado_centavos,
-                              vendido_online, margem_seguranca_milesimos, descricao_site, botao_caixa, icone)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+                              vendido_online, margem_seguranca_milesimos, descricao_site, botao_caixa, icone,
+                              estoque_minimo_milesimos)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
         [
           id,
           d.codigoCurto,
@@ -251,6 +263,7 @@ export async function rotasProdutos(app: FastifyInstance): Promise<void> {
           d.descricaoSite ?? null,
           d.botaoCaixa ?? false,
           d.icone ?? null,
+          minimo,
         ],
       );
       await tx.query('INSERT INTO saldo_estoque (produto_id) VALUES ($1)', [id]);
@@ -266,6 +279,15 @@ export async function rotasProdutos(app: FastifyInstance): Promise<void> {
     await banco.transacao(async (tx) => {
       const [atual] = await tx.query<Record<string, unknown>>('SELECT * FROM produto WHERE id = $1 FOR UPDATE', [id]);
       if (!atual) throw new ErroHttp(404, 'produto não encontrado');
+      // Mínimo confere com a unidade final (a nova, se mudou). Trocar para unidade inteira com mínimo quebrado = 400.
+      const unidadeFinal = d.unidade ?? String(atual.unidade);
+      const minimoFinal =
+        d.estoqueMinimoMilesimos !== undefined
+          ? d.estoqueMinimoMilesimos
+          : atual.estoque_minimo_milesimos === null || atual.estoque_minimo_milesimos === undefined
+            ? null
+            : num(atual.estoque_minimo_milesimos);
+      if (ehUnidade(unidadeFinal)) validarEstoqueMinimo(unidadeFinal, minimoFinal);
       const mapa: Record<string, string> = {
         codigoCurto: 'codigo_curto',
         nome: 'nome',
@@ -279,6 +301,7 @@ export async function rotasProdutos(app: FastifyInstance): Promise<void> {
         botaoCaixa: 'botao_caixa',
         icone: 'icone',
         ativo: 'ativo',
+        estoqueMinimoMilesimos: 'estoque_minimo_milesimos',
       };
       const sets: string[] = [];
       const params: unknown[] = [id];

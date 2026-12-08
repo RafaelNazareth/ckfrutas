@@ -82,6 +82,11 @@ async function vendasPorDia(db: Executor, p: PeriodoRelatorio): Promise<LinhaDia
       WHERE v.status = 'CONCLUIDA' AND ${noPeriodo('v.criada_em')}
       GROUP BY 1, 2
      UNION ALL
+     SELECT ${diaLocal('dv.criada_em')}, v.canal, 0, -sum(dv.valor_centavos)
+       FROM devolucao_venda dv JOIN venda v ON v.id = dv.venda_id
+      WHERE v.status = 'CONCLUIDA' AND ${noPeriodo('dv.criada_em')}
+      GROUP BY 1, 2
+     UNION ALL
      SELECT ${diaLocal('d.ocorrido_em')}, 'ATACADO', count(*), sum(d.liquido)
        FROM (${SQL_ENTREGAS_ATACADO}) d
       WHERE d.liquido > 0
@@ -117,6 +122,13 @@ async function produtosVendidos(db: Executor, p: PeriodoRelatorio): Promise<Linh
          SELECT i.produto_id, i.unidade_snapshot AS unidade, v.canal, i.quantidade_milesimos AS quantidade, i.subtotal_centavos AS valor
            FROM item_venda i JOIN venda v ON v.id = i.venda_id
           WHERE v.status = 'CONCLUIDA' AND ${noPeriodo('v.criada_em')}
+         UNION ALL
+         SELECT xd.produto_id, i.unidade_snapshot, v.canal, -xd.quantidade_milesimos, -xd.valor_bruto_centavos
+           FROM item_devolucao xd
+           JOIN item_venda i ON i.id = xd.item_venda_id
+           JOIN devolucao_venda dv ON dv.id = xd.devolucao_id
+           JOIN venda v ON v.id = dv.venda_id
+          WHERE v.status = 'CONCLUIDA' AND ${noPeriodo('dv.criada_em')}
          UNION ALL
          SELECT i.produto_id, i.unidade_snapshot, 'ONLINE', i.quantidade_milesimos, i.subtotal_centavos
            FROM item_pedido_online i JOIN pedido_online o ON o.id = i.pedido_id
@@ -168,11 +180,19 @@ function totaisPorCanal(linhas: readonly LinhaDiaCanal[]): Partial<Record<CanalR
 
 /** Vendas do balcão (concluídas) por forma de pagamento. */
 async function formasDoBalcao(db: Executor, p: PeriodoRelatorio): Promise<Record<FormaPagamento, number>> {
+  // Devoluções parciais (Q-015) descontam da forma original, na data em que foram feitas.
   const linhas = await db.query<{ forma: FormaPagamento; valor: unknown }>(
-    `SELECT pg.forma, sum(pg.valor_centavos) AS valor
-       FROM pagamento_venda pg JOIN venda v ON v.id = pg.venda_id
-      WHERE v.status = 'CONCLUIDA' AND v.canal = 'BALCAO' AND ${noPeriodo('v.criada_em')}
-      GROUP BY pg.forma`,
+    `SELECT f.forma, sum(f.valor) AS valor
+       FROM (SELECT pg.forma, pg.valor_centavos AS valor
+               FROM pagamento_venda pg JOIN venda v ON v.id = pg.venda_id
+              WHERE v.status = 'CONCLUIDA' AND v.canal = 'BALCAO' AND ${noPeriodo('v.criada_em')}
+             UNION ALL
+             SELECT pd.forma, -pd.valor_centavos
+               FROM pagamento_devolucao pd
+               JOIN devolucao_venda dv ON dv.id = pd.devolucao_id
+               JOIN venda v ON v.id = dv.venda_id
+              WHERE v.status = 'CONCLUIDA' AND v.canal = 'BALCAO' AND ${noPeriodo('dv.criada_em')}) f
+      GROUP BY f.forma`,
     params(p),
   );
   const balcao = Object.fromEntries(FORMAS_PAGAMENTO.map((f) => [f, 0])) as Record<FormaPagamento, number>;
@@ -252,6 +272,13 @@ async function relatorioResultado(db: Executor, query: unknown) {
       WHERE (o.status IN ${STATUS_SITE_PAGO} OR o.status = 'CANCELADO') AND o.pago_em IS NOT NULL AND ${noPeriodo('o.pago_em')}`,
     p,
   );
+  // Devoluções parciais do balcão (Q-015), na data em que foram feitas (como no relatório de vendas).
+  const [devParcial] = await db.query<{ total: unknown }>(
+    `SELECT coalesce(sum(dv.valor_centavos), 0) AS total
+       FROM devolucao_venda dv JOIN venda v ON v.id = dv.venda_id
+      WHERE v.status = 'CONCLUIDA' AND ${noPeriodo('dv.criada_em')}`,
+    p,
+  );
   const [compras] = await db.query<{ total: unknown }>(
     `SELECT coalesce(sum(c.total_centavos), 0) AS total FROM compra c WHERE ${noPeriodo('c.ocorrido_em')}`,
     p,
@@ -262,12 +289,13 @@ async function relatorioResultado(db: Executor, query: unknown) {
   const vendasPorCanal = { BALCAO: num(balcao?.bruto), ATACADO: num(atacado?.bruto), SITE: num(site?.bruto) };
   const devolucoes = {
     balcaoCanceladas: num(balcao?.cancelado),
+    balcaoDevolucoes: num(devParcial?.total),
     atacadoEstornos: num(atacado?.estornos),
     siteCancelados: num(site?.cancelado),
   };
   const resultado = montarResultado({
     vendasBrutasCentavos: vendasPorCanal.BALCAO + vendasPorCanal.ATACADO + vendasPorCanal.SITE,
-    devolucoesCentavos: devolucoes.balcaoCanceladas + devolucoes.atacadoEstornos + devolucoes.siteCancelados,
+    devolucoesCentavos: devolucoes.balcaoCanceladas + devolucoes.balcaoDevolucoes + devolucoes.atacadoEstornos + devolucoes.siteCancelados,
     custoMercadoriasCentavos: margem.totais.custoEstimadoCentavos,
     despesasCentavos: porCategoria.reduce((s, d) => s + d.valorCentavos, 0),
   });
@@ -314,6 +342,12 @@ export async function rotasRelatorios(app: FastifyInstance): Promise<void> {
     const pAnterior = periodoAnterior(periodo);
     const totaisAnterior = totaisPorCanal(await vendasPorDia(banco, pAnterior));
     const balcaoAnterior = await formasDoBalcao(banco, pAnterior);
+    const [devBalcao] = await banco.query<{ quantidade: unknown; total: unknown }>(
+      `SELECT count(*) AS quantidade, coalesce(sum(dv.valor_centavos), 0) AS total
+         FROM devolucao_venda dv JOIN venda v ON v.id = dv.venda_id
+        WHERE v.status = 'CONCLUIDA' AND v.canal = 'BALCAO' AND ${noPeriodo('dv.criada_em')}`,
+      p,
+    );
 
     const site = await banco.query<{ pagamento: 'PIX' | 'CARTAO'; valor: unknown; taxa: unknown }>(
       `SELECT o.pagamento, sum(o.total_centavos) AS valor, sum(o.taxa_entrega_centavos) AS taxa
@@ -379,6 +413,8 @@ export async function rotasRelatorios(app: FastifyInstance): Promise<void> {
         resumo: montarResumo(totaisAnterior),
         aVistaFiado: aVistaFiadoDe(totaisAnterior, balcaoAnterior),
       },
+      /** Devoluções parciais do balcão no período (Q-015): já descontadas do total, das formas e dos produtos. */
+      devolucoes: { balcao: { quantidade: num(devBalcao?.quantidade), totalCentavos: num(devBalcao?.total) } },
     };
   });
 
