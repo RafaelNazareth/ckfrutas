@@ -5,7 +5,7 @@
  * Se mudar o formato, crie `this.version(2)` — nunca altere a versão 1 (o caixa pode ter fila não enviada).
  */
 import { Dexie, type Table } from 'dexie';
-import { porSequencia, type ArmazenamentoCaixa } from './armazenamento.ts';
+import { porSequencia, STATUS_PODAVEIS, type ArmazenamentoCaixa } from './armazenamento.ts';
 import type { CatalogoCaixa, ClientesGuardados, StatusFila, VendaFila } from './tipos.ts';
 import { gerarUuid } from './uuid.ts';
 
@@ -81,6 +81,15 @@ export class ArmazenamentoDexie implements ArmazenamentoCaixa {
 
   async atualizarVendas(vendas: readonly VendaFila[]): Promise<void> {
     await this.db.vendas.bulkPut([...vendas]);
+  }
+
+  async podarEnviadas(antesDe: string): Promise<number> {
+    // criadaEm é ISO em UTC (toISOString), então a comparação de texto vale como comparação de data.
+    return this.db.vendas
+      .where('status')
+      .anyOf([...STATUS_PODAVEIS])
+      .and((v) => v.criadaEm < antesDe)
+      .delete();
   }
 }
 

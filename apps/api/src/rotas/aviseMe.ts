@@ -111,13 +111,13 @@ export async function rotasAviseMe(app: FastifyInstance): Promise<void> {
     if (num(abertos?.n ?? 0) >= MAXIMO_ABERTOS_POR_TELEFONE) {
       throw new ErroHttp(429, 'Este WhatsApp já tem muitos avisos pendentes.');
     }
-    const novos = await banco.query<{ id: string }>(
+    await banco.query(
       `INSERT INTO aviso_chegada (id, produto_id, nome, whatsapp, aceite_em) VALUES ($1, $2, $3, $4, now())
-       ON CONFLICT (produto_id, whatsapp) WHERE avisado_em IS NULL AND descartado_em IS NULL DO NOTHING
-       RETURNING id`,
+       ON CONFLICT (produto_id, whatsapp) WHERE avisado_em IS NULL AND descartado_em IS NULL DO NOTHING`,
       [uuidv7(), d.produtoId, d.nome, d.whatsapp],
     );
-    return reply.status(novos.length > 0 ? 201 : 200).send({ registrado: true });
+    // Mesmo status para novo e já existente: o código HTTP não revela se o telefone já pediu aviso (loja-03).
+    return reply.status(201).send({ registrado: true });
   });
 
   /** Interessados em aberto, agrupados por produto: os que voltaram ao estoque primeiro, depois os mais pedidos. */

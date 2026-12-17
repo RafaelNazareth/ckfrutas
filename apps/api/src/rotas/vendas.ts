@@ -370,9 +370,15 @@ async function aplicarVenda(tx: Executor, v: VendaRecebida, r: Recebido, lote: C
 
   conflitos.push(...(await conferirSequencia(tx, dispositivoId, v.sequencia)));
   // Venda guarda a data do caixa; estoque e fiado nunca ficam no futuro (usam a hora do servidor nesse caso).
+  // Data no futuro além da tolerância (achado injecao-03-futuro): a venda vai com a hora do servidor; a do caixa fica no conflito.
   const instanteCaixa = Date.parse(v.criadaEm);
+  let criadaEmGravada = v.criadaEm;
   if (instanteCaixa > Date.now() + TOLERANCIA_RELOGIO_MS) {
-    conflitos.push({ tipo: 'RELOGIO_DIVERGENTE', descricao: `venda com data no futuro (${v.criadaEm}); confira o relógio do caixa` });
+    criadaEmGravada = new Date().toISOString();
+    conflitos.push({
+      tipo: 'RELOGIO_DIVERGENTE',
+      descricao: `venda com data no futuro (${v.criadaEm}); gravada com a hora do servidor; confira o relógio do caixa`,
+    });
   }
   const ocorridoEm = instanteCaixa <= Date.now() ? v.criadaEm : null; // null → now() do servidor
 
@@ -391,7 +397,7 @@ async function aplicarVenda(tx: Executor, v: VendaRecebida, r: Recebido, lote: C
       calc.totalCentavos,
       calc.trocoCentavos,
       v.observacao ?? null,
-      v.criadaEm,
+      criadaEmGravada,
     ],
   );
 

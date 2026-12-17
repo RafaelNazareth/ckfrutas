@@ -460,16 +460,17 @@ describe('7. cancelamento com estorno parcial anterior', () => {
 });
 
 describe('8. data da venda no futuro (relógio do caixa adiantado)', () => {
-  it('mantém criada_em original na venda, mas estoque e fiado usam a hora do servidor', async () => {
+  it('grava a venda, o estoque e o fiado com a hora do servidor; a data do caixa fica no conflito (injecao-03-futuro)', async () => {
     const caixa = novoCaixa();
     const cli = await req(ctx.tokens.admin, 'POST', '/api/clientes', { nome: `Quitanda ${randomUUID()}`, tipo: 'ATACADO' });
     const futuro = new Date(Date.now() + 3 * 86_400_000).toISOString();
     const v = caixa.venda({ criadaEm: futuro, clienteId: cli.corpo.id, pagamentos: [{ forma: 'FIADO', valorCentavos: 1200 }] });
     const r = await caixa.sincronizar([v]);
-    expect(r.corpo.resultados[0].conflitos.map((c: any) => c.tipo)).toContain('RELOGIO_DIVERGENTE');
+    const relogio = r.corpo.resultados[0].conflitos.find((c: any) => c.tipo === 'RELOGIO_DIVERGENTE');
+    expect(relogio?.descricao).toContain(futuro);
     const limite = Date.now() + 60_000;
     const [venda] = await ctx.banco.query<{ criada_em: Date }>('SELECT criada_em FROM venda WHERE id = $1', [v.id]);
-    expect(new Date(venda!.criada_em).toISOString()).toBe(futuro);
+    expect(new Date(venda!.criada_em).getTime()).toBeLessThan(limite);
     const [mov] = await ctx.banco.query<{ ocorrido_em: Date }>('SELECT ocorrido_em FROM movimentacao_estoque WHERE operacao_id = $1', [v.id]);
     expect(new Date(mov!.ocorrido_em).getTime()).toBeLessThan(limite);
     const [lanc] = await ctx.banco.query<{ ocorrido_em: Date }>('SELECT ocorrido_em FROM lancamento_fiado WHERE venda_id = $1', [v.id]);

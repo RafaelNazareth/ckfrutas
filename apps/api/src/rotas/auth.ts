@@ -31,7 +31,7 @@ export async function rotasAuth(app: FastifyInstance): Promise<void> {
       limite.falhou(login, req.ip);
       throw new ErroHttp(401, 'login ou senha inválidos');
     }
-    limite.acertou(login);
+    limite.acertou(login, req.ip);
     const token = gerarToken();
     await banco.query(
       `INSERT INTO sessao (hash_token, usuario_id, expira_em) VALUES ($1, $2, now() + make_interval(days => $3))`,
@@ -74,7 +74,7 @@ export async function rotasAuth(app: FastifyInstance): Promise<void> {
       limite.falhou(u.login, req.ip);
       throw new ErroHttp(400, 'a senha atual não confere');
     }
-    limite.acertou(u.login);
+    limite.acertou(u.login, req.ip);
     const tokenAtual = hashToken(req.headers.authorization!.slice(7).trim());
     await banco.transacao(async (tx) => {
       await tx.query('UPDATE usuario SET hash_senha = $2 WHERE id = $1', [u.id, await gerarHashSenha(novaSenha)]);

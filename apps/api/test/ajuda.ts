@@ -5,6 +5,7 @@ import { abrirPGlite, abrirPostgres, migrar, type Banco } from '../src/banco.ts'
 import { criarApp, type OpcoesApp } from '../src/app.ts';
 import { criarUsuario } from '../src/rotas/usuarios.ts';
 import { erroNoCommit } from '../src/errosBanco.ts';
+import { URL_PHP, contextoPhp } from './ajudaPhp.ts';
 
 export interface Contexto {
   app: FastifyInstance;
@@ -62,6 +63,7 @@ async function abrirBancoDeTeste(): Promise<Banco> {
 
 /** Sobe a API com um Postgres (PGlite em memória, ou o real de TESTE_POSTGRES_URL) e três usuários, um por perfil. */
 export async function novoContexto(opcoes: OpcoesContexto = {}): Promise<Contexto> {
+  if (URL_PHP) return novoContextoPhp(opcoes);
   const banco = await abrirBancoDeTeste();
   await migrar(banco);
   const senha = 'senha-de-teste-123';
@@ -81,6 +83,33 @@ export async function novoContexto(opcoes: OpcoesContexto = {}): Promise<Context
     tokens,
     async fechar() {
       await app.close();
+      await banco.fechar();
+    },
+  };
+}
+
+/** Mesmo contexto, mas contra a API em PHP (TESTE_API_PHP; ver ajudaPhp.ts). */
+async function novoContextoPhp(opcoes: OpcoesContexto): Promise<Contexto> {
+  // Gateways reais do código (simulado, pix-manual) são escolhidos no PHP por cabeçalho; gateway "falso" em TS não.
+  const gatewayPhp = opcoes.gateway && ['simulado', 'pix-manual'].includes(opcoes.gateway.nome) ? opcoes.gateway.nome : null;
+  // Emissor de teste: o PHP tem o mesmo (config fiscalEmissor='teste'); falhas forçadas em TS não chegam lá.
+  const emissorOk = !opcoes.emissorFiscal || opcoes.emissorFiscal.nome === 'teste';
+  if ((opcoes.envolverBanco && !process.env.TESTE_PHP_IGNORAR_FALHAS) || (opcoes.gateway && !gatewayPhp) || !emissorOk || (opcoes.logger && !process.env.TESTE_PHP_IGNORAR_FALHAS)) {
+    throw new Error('teste não se aplica à API em PHP (injeta banco/gateway/emissor/logger em TypeScript)');
+  }
+  const { app, banco } = await contextoPhp(gatewayPhp);
+  const senha = 'senha-de-teste-123';
+  const login = async (l: string) => {
+    const r = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { login: l, senha } });
+    if (r.statusCode !== 200) throw new Error(`login ${l} falhou: ${r.body}`);
+    return (r.json() as { token: string }).token;
+  };
+  const tokens = { admin: await login('ketlyn'), operador: await login('caixa1'), consulta: await login('juridico') };
+  return {
+    app,
+    banco,
+    tokens,
+    async fechar() {
       await banco.fechar();
     },
   };
@@ -159,4 +188,15 @@ export function bancoComFalhas(real: Banco): { banco: Banco; injetor: Injetor } 
     fechar: () => real.fechar(),
   };
   return { banco, injetor };
+}
+
+/**
+ * Cliente "diferente" para cada pedido do site nos testes: os freios por endereço e por telefone (até 2 pedidos
+ * aguardando pagamento ao mesmo tempo — loja-01-residual) têm testes próprios; os outros testes não devem esbarrar neles.
+ */
+let seqClienteDeTeste = 0;
+export function clienteDeTeste(): { ip: string; telefone: string } {
+  seqClienteDeTeste += 1;
+  const n = seqClienteDeTeste;
+  return { ip: `198.19.${Math.floor(n / 250)}.${(n % 250) + 1}`, telefone: `119${String(80_000_000 + n)}` };
 }

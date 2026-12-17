@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { dataLocal } from '@frutas/dominio';
-import { comToken, novoContexto, type Contexto } from './ajuda.ts';
+import { clienteDeTeste, comToken, novoContexto, type Contexto } from './ajuda.ts';
 
 /**
  * Relatórios (bloco 6, doc 22): três canais — balcão (vendas do caixa), atacado (entregas lançadas no fiado) e
@@ -26,6 +26,8 @@ async function req(token: string | null, method: Metodo, url: string, payload?: 
     url,
     ...(payload === undefined ? {} : { payload: payload as object }),
     headers: token ? comToken(token) : {},
+    // Pedido do site: cada um de um endereço (freio por endereço tem teste próprio — ver clienteDeTeste).
+    ...(method === 'POST' && url === '/api/loja/pedidos' ? { remoteAddress: clienteDeTeste().ip } : {}),
   });
   let corpo: any = null;
   try {
@@ -68,7 +70,7 @@ async function lancar(clienteId: string, corpo: Record<string, unknown>) {
 async function pedidoSite(itens: { produtoId: string; quantidadeMilesimos: number }[], pagamento: 'PIX' | 'CARTAO', pagar: boolean) {
   const r = await req(null, 'POST', '/api/loja/pedidos', {
     idempotencia: randomUUID(),
-    cliente: { nome: 'Maria da Silva', telefone: '(11) 98765-4321' },
+    cliente: { nome: 'Maria da Silva', telefone: clienteDeTeste().telefone },
     entrega: { tipo: 'RETIRADA' },
     pagamento,
     itens,

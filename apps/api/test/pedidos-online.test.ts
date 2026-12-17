@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PRAZO_RESERVA_MINUTOS, taxaEntregaProvisoria } from '@frutas/dominio';
-import { comToken, novoContexto, type Contexto } from './ajuda.ts';
+import { clienteDeTeste, comToken, novoContexto, type Contexto } from './ajuda.ts';
+import { URL_PHP } from './ajudaPhp.ts';
 import { GatewaySimulado } from '../src/pagamento/simulado.ts';
 import { gatewayPorNome, type GatewayPagamento } from '../src/pagamento/gateway.ts';
 
@@ -52,7 +53,7 @@ async function estoque(produtoId: string) {
 function novoPedido(itens: { produtoId: string; quantidadeMilesimos: number; [k: string]: unknown }[], over: Record<string, unknown> = {}) {
   return {
     idempotencia: randomUUID(),
-    cliente: { nome: 'Maria da Silva', telefone: '(11) 98765-4321' },
+    cliente: { nome: 'Maria da Silva', telefone: clienteDeTeste().telefone },
     entrega: { tipo: 'ENTREGA', endereco: 'Rua das Laranjeiras, 123 - Centro' },
     pagamento: 'PIX',
     observacao: 'Bananas não muito maduras',
@@ -61,7 +62,12 @@ function novoPedido(itens: { produtoId: string; quantidadeMilesimos: number; [k:
   };
 }
 
-const pedir = (corpo: unknown) => req(null, 'POST', '/api/loja/pedidos', corpo);
+// Cada pedido de um endereço diferente: o freio de pedidos novos por IP (loja-01) tem teste próprio abaixo.
+let ipDoPedido = 0;
+async function pedir(corpo: unknown, ip = `198.18.${Math.floor(++ipDoPedido / 250)}.${(ipDoPedido % 250) + 1}`) {
+  const r = await ctx.app.inject({ method: 'POST', url: '/api/loja/pedidos', payload: corpo as object, remoteAddress: ip });
+  return { status: r.statusCode, headers: r.headers, texto: r.body, corpo: r.body ? (r.json() as any) : null };
+}
 const simularPagamento = (codigo: string) => req(null, 'POST', `/api/loja/pedidos/${codigo}/simular-pagamento`);
 const webhook = (corpo: unknown, nome = 'simulado') => req(null, 'POST', `/api/loja/webhook/${nome}`, corpo);
 
@@ -239,6 +245,77 @@ describe('POST /api/loja/pedidos (público)', () => {
     expect((await pedir(novoPedido([{ produtoId: 'nao-e-uuid', quantidadeMilesimos: 1000 }]))).status).toBe(400);
   });
 
+  it('mesmo produto repetido com o id em maiúsculas: 400, nada reservado (injecao-01)', async () => {
+    const p = await criarProduto({ nome: 'Lichia', unidade: 'KG', precoCentavos: 2000 }, 2_000);
+    const r = await pedir(
+      novoPedido([
+        { produtoId: p.toLowerCase(), quantidadeMilesimos: 2_000 },
+        { produtoId: p.toUpperCase(), quantidadeMilesimos: 2_000 },
+      ]),
+    );
+    expect(r.status, r.texto).toBe(400);
+    expect(r.corpo.erro).toMatch(/repetido/);
+    expect((await estoque(p)).reservado).toBe(0);
+  });
+
+  it('identificador do pedido tem de ser UUID (não adivinhável) (loja-04)', async () => {
+    const p = await criarProduto({ nome: 'Carambola', unidade: 'UN', precoCentavos: 300 }, 5_000);
+    const r = await pedir(novoPedido([{ produtoId: p, quantidadeMilesimos: 1_000 }], { idempotencia: 'victimkey-123456' }));
+    expect(r.status, r.texto).toBe(400);
+  });
+
+  it.runIf(URL_PHP)('nome e endereço sem caracteres de controle nem de direção (U+202E) (injecao-06)', async () => {
+    const p = await criarProduto({ nome: 'Pitanga', unidade: 'UN', precoCentavos: 300 }, 5_000);
+    const r = await pedir(
+      novoPedido([{ produtoId: p, quantidadeMilesimos: 1_000 }], {
+        cliente: { nome: 'Ana\u202Eavlis\u0007', telefone: '(11) 98765-4321' },
+        entrega: { tipo: 'ENTREGA', endereco: 'Rua\tA, 1\u2066' },
+      }),
+    );
+    expect(r.status, r.texto).toBe(201);
+    expect(r.corpo.pedido.cliente.nome).toBe('Anaavlis');
+    expect(r.corpo.pedido.entrega.endereco).toBe('Rua A, 1');
+  });
+
+  it.runIf(URL_PHP)('mesma chave com outro telefone: 409 sem devolver os dados do pedido (loja-04)', async () => {
+    const p = await criarProduto({ nome: 'Mirtilo', unidade: 'UN', precoCentavos: 900 }, 5_000);
+    const corpo = novoPedido([{ produtoId: p, quantidadeMilesimos: 1_000 }]);
+    const a = await pedir(corpo);
+    expect(a.status, a.texto).toBe(201);
+    const outro = await pedir({ ...corpo, cliente: { nome: 'ATACANTE', telefone: '(21) 99999-0000' } });
+    expect(outro.status, outro.texto).toBe(409);
+    expect(outro.texto).not.toContain(a.corpo.pedido.codigo);
+    expect(outro.texto).not.toMatch(/Laranjeiras|Maria/);
+    // O dono reenviando (mesmo telefone) continua recebendo o mesmo pedido.
+    const dono = await pedir(corpo);
+    expect(dono.status).toBe(200);
+    expect(dono.corpo.pedido.codigo).toBe(a.corpo.pedido.codigo);
+  });
+
+  it.runIf(URL_PHP)('freio por IP: no máximo 10 pedidos novos por hora do mesmo endereço; reenvio não conta (loja-01)', async () => {
+    const p = await criarProduto({ nome: 'Framboesa', unidade: 'UN', precoCentavos: 100 }, 100_000);
+    const ip = '203.0.113.200';
+    // Cada pedido vence antes do próximo: o limite de pedidos AGUARDANDO_PAGAMENTO simultâneos (2 por endereço,
+    // loja-01-residual, teste em residuais-pentest.test.ts) não interfere; aqui vale só a contagem por hora.
+    const vencer = () =>
+      ctx.banco.query("UPDATE pedido_online SET reserva_ate = now() - interval '1 minute' WHERE status = 'AGUARDANDO_PAGAMENTO'");
+    const primeiro = novoPedido([{ produtoId: p, quantidadeMilesimos: 1_000 }]);
+    expect((await pedir(primeiro, ip)).status).toBe(201);
+    await vencer();
+    for (let i = 0; i < 9; i++) {
+      expect((await pedir(novoPedido([{ produtoId: p, quantidadeMilesimos: 1_000 }]), ip)).status).toBe(201);
+      await vencer();
+    }
+    const antes = (await estoque(p)).reservado;
+    const barrado = await pedir(novoPedido([{ produtoId: p, quantidadeMilesimos: 1_000 }]), ip);
+    expect(barrado.status, barrado.texto).toBe(429);
+    expect(Number(barrado.headers['retry-after'])).toBeGreaterThan(0);
+    expect((await estoque(p)).reservado).toBe(antes);
+    // Reenviar um pedido que já existe não é barrado; outro endereço segue comprando.
+    expect((await pedir(primeiro, ip)).status).toBe(200);
+    expect((await pedir(novoPedido([{ produtoId: p, quantidadeMilesimos: 1_000 }]), '203.0.113.201')).status).toBe(201);
+  });
+
   it('libera CORS para POST com Content-Type (preflight)', async () => {
     const r = await req(null, 'OPTIONS', '/api/loja/pedidos', undefined, {
       origin: 'https://ckfrutas.github.io',
@@ -332,6 +409,17 @@ describe('pagamento (gateway simulado)', () => {
       [cobrancaId],
     );
     expect(avisos).toBe(3);
+  });
+
+  it.runIf(URL_PHP)('webhook: aviso irreconhecível ou de cobrança desconhecida não grava nada; corpo grande = 413 (loja-02)', async () => {
+    const contar = async () =>
+      Number((await ctx.banco.query<{ n: unknown }>('SELECT count(*) AS n FROM evento_gateway'))[0]?.n ?? -1);
+    const antes = await contar();
+    for (let i = 0; i < 3; i++) expect((await webhook({ garbage: 'xxx' })).status).toBe(200);
+    expect((await webhook({ cobrancaId: 'nao-existe-123', evento: 'pagamento' })).corpo.resultado).toBe('DESCONHECIDA');
+    const grande = await webhook({ cobrancaId: 'x', lixo: 'a'.repeat(100_000) });
+    expect(grande.status).toBe(413);
+    expect(await contar()).toBe(antes);
   });
 
   it('webhook com corpo mentiroso NÃO confirma: só vale o que o gateway responde na consulta', async () => {

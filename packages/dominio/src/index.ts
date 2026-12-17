@@ -19,3 +19,4 @@ export * from './despesas.ts';
 export * from './devolucao.ts';
 export * from './cupom.ts';
 export * from './fiscal.ts';
+export * from './comprovantePedido.ts';

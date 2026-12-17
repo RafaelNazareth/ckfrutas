@@ -29,9 +29,20 @@ describe('validarNovoPedido', () => {
     ['entrega sem endereço', { ...base, entrega: { tipo: 'ENTREGA', endereco: '' } }],
     ['carrinho vazio', { ...base, itens: [] }],
     ['produto repetido', { ...base, itens: [base.itens[0]!, base.itens[0]!] }],
+    [
+      'mesmo produto com o id em caixa diferente',
+      {
+        ...base,
+        itens: [
+          { produtoId: '0d3c1a2b-aaaa-bbbb-cccc-1234567890ab', quantidadeMilesimos: 1000 },
+          { produtoId: '0D3C1A2B-AAAA-BBBB-CCCC-1234567890AB', quantidadeMilesimos: 1000 },
+        ],
+      },
+    ],
     ['quantidade zero', { ...base, itens: [{ produtoId: 'p1', quantidadeMilesimos: 0 }] }],
     ['quantidade quebrada', { ...base, itens: [{ produtoId: 'p1', quantidadeMilesimos: 1.5 }] }],
     ['pagamento fiado', { ...base, pagamento: 'FIADO' }],
+    ['identificador que não é UUID (adivinhável)', { ...base, idempotencia: 'pedido-00000001' }],
   ])('recusa: %s', (_, p) => {
     expect(() => validarNovoPedido(p as NovoPedidoOnline)).toThrow(ErroValorInvalido);
   });

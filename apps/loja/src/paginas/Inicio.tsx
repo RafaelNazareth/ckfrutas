@@ -530,7 +530,7 @@ function Perguntas() {
     [
       "Quais as formas de pagamento?",
       opcoesDoSite().cartao
-        ? "Pix, com aprovação na hora, ou cartão de crédito e débito. Os dados do cartão são digitados na página segura do banco e nunca passam pela loja."
+        ? "Pix, com aprovação na hora, ou cartão de crédito em até 12x. Os dados do cartão são digitados na página segura de pagamento e nunca passam pela loja."
         : "Pix pelo QR Code ou pelo código copia e cola, com o valor exato do pedido. A loja confere o recebimento e confirma o pedido.",
     ],
     [

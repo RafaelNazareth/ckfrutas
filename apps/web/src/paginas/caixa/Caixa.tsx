@@ -1339,6 +1339,8 @@ const TEXTO_CONFLITO: Record<string, string> = {
   ESTOQUE_NEGATIVO: 'estoque ficou negativo',
   LACUNA_SEQUENCIA: 'falha na numeração do caixa',
   RELOGIO_DIVERGENTE: 'relógio do computador adiantado',
+  DATA_RETROATIVA: 'venda com data antiga (mais de 7 dias)',
+  AUTORIA_DIFERENTE: 'venda em nome de outro usuário',
 };
 function textoConflito(tipo: string): string {
   return TEXTO_CONFLITO[tipo] ?? tipo.toLowerCase().replace(/_/g, ' ');

@@ -143,12 +143,18 @@ export type CobrancaPublica =
       /** Pix pela chave da loja (doc 32, item B): quem confirma o recebimento é a loja, no painel. */
       confirmacaoManual?: boolean;
     }
-  | { gateway: string; tipo: 'CARTAO'; urlPagamento: string | null; simulada: boolean };
+  | { gateway: string; tipo: 'CARTAO'; urlPagamento: string | null; simulada: boolean }
+  /**
+   * Página de pagamento do gateway (InfinitePay): o cliente escolhe Pix ou cartão LÁ; a loja nunca vê o cartão.
+   * `forma` é só a escolha feita no site, para o texto da tela.
+   */
+  | { gateway: string; tipo: 'LINK'; urlPagamento: string; forma: 'PIX' | 'CARTAO'; simulada: false };
 
 /** Validação do corpo do POST /api/loja/pedidos (antes de olhar o banco). */
 export function validarNovoPedido(p: NovoPedidoOnline): void {
   if (!p || typeof p !== 'object') throw new ErroValorInvalido('pedido inválido');
-  if (typeof p.idempotencia !== 'string' || p.idempotencia.length < 8 || p.idempotencia.length > 64) {
+  // UUID aleatório (o site usa crypto.randomUUID): a chave devolve o pedido já criado, então não pode ser adivinhável.
+  if (typeof p.idempotencia !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p.idempotencia)) {
     throw new ErroValorInvalido('identificador do pedido inválido');
   }
   const nome = p.cliente?.nome?.trim?.() ?? '';
@@ -171,8 +177,10 @@ export function validarNovoPedido(p: NovoPedidoOnline): void {
   const vistos = new Set<string>();
   for (const i of p.itens) {
     if (typeof i?.produtoId !== 'string' || !i.produtoId) throw new ErroValorInvalido('produto inválido');
-    if (vistos.has(i.produtoId)) throw new ErroValorInvalido('produto repetido no pedido');
-    vistos.add(i.produtoId);
+    // Mesmo UUID em caixa diferente é o mesmo produto (senão reservaria o saldo duas vezes).
+    const chave = i.produtoId.toLowerCase();
+    if (vistos.has(chave)) throw new ErroValorInvalido('produto repetido no pedido');
+    vistos.add(chave);
     if (!Number.isSafeInteger(i.quantidadeMilesimos) || i.quantidadeMilesimos <= 0 || i.quantidadeMilesimos > MAXIMO_QUANTIDADE_ITEM) {
       throw new ErroValorInvalido('quantidade inválida');
     }

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eanDoLivrinho } from '@frutas/dominio';
 import { comToken, novoContexto, type Contexto } from './ajuda.ts';
+import { URL_PHP } from './ajudaPhp.ts';
 
 let ctx: Contexto;
 beforeAll(async () => {
@@ -38,15 +39,45 @@ describe('autenticação e perfis', () => {
     expect(r.corpo.erro).toBe('login ou senha inválidos');
   });
 
-  it('freio de senha: 5 erros seguidos bloqueiam o login por 15 min (429), mesmo com a senha certa depois', async () => {
+  it('freio de senha: 5 erros do mesmo endereço bloqueiam esse endereço naquele login (429), mesmo com a senha certa', async () => {
+    const de = (ip: string, senha: string) =>
+      ctx.app.inject({ method: 'POST', url: '/api/auth/login', remoteAddress: ip, payload: { login: 'caixa1', senha } });
     for (let i = 0; i < 5; i++) {
-      expect((await req(null, 'POST', '/api/auth/login', { login: 'caixa1', senha: `errada-${i}` })).status).toBe(401);
+      expect((await de('203.0.113.7', `errada-${i}`)).statusCode).toBe(401);
     }
-    const r = await req(null, 'POST', '/api/auth/login', { login: 'caixa1', senha: 'senha-de-teste-123' });
-    expect(r.status).toBe(429);
-    expect(r.corpo.erro).toMatch(/muitas tentativas/i);
+    const r = await de('203.0.113.7', 'senha-de-teste-123');
+    expect(r.statusCode).toBe(429);
+    expect((r.json() as any).erro).toMatch(/muitas tentativas/i);
     // outro login segue entrando normalmente
     expect((await req(null, 'POST', '/api/auth/login', { login: 'juridico', senha: 'senha-de-teste-123' })).status).toBe(200);
+  });
+
+  it('freio de senha não tranca a conta para os outros: a senha certa de outro endereço entra (auth-02/infra-02)', async () => {
+    const de = (ip: string, senha: string) =>
+      ctx.app.inject({ method: 'POST', url: '/api/auth/login', remoteAddress: ip, payload: { login: 'ketlyn', senha } });
+    // Atacante anônimo: 5 erros de um endereço e mais 1 de cada um de outros 5 endereços.
+    for (let i = 0; i < 5; i++) expect((await de('198.51.100.1', `chute-${i}`)).statusCode).toBe(401);
+    for (let i = 0; i < 5; i++) expect((await de(`198.51.100.${10 + i}`, 'chute')).statusCode).toBe(401);
+    expect((await de('198.51.100.1', 'chute-x')).statusCode).toBe(429);
+    // A dona, de outro endereço, com a senha certa: entra.
+    const dona = await de('192.0.2.50', 'senha-de-teste-123');
+    expect(dona.statusCode, dona.body).toBe(200);
+  });
+
+  it('login inexistente e senha errada: mesma resposta (401, mesma mensagem)', async () => {
+    const a = await ctx.app.inject({ method: 'POST', url: '/api/auth/login', remoteAddress: '192.0.2.71', payload: { login: 'nao.existe.zz', senha: 'x' } });
+    const b = await ctx.app.inject({ method: 'POST', url: '/api/auth/login', remoteAddress: '192.0.2.72', payload: { login: 'juridico', senha: 'x' } });
+    expect(a.statusCode).toBe(401);
+    expect(b.statusCode).toBe(401);
+    expect(a.body).toBe(b.body);
+  });
+
+  it.runIf(URL_PHP)('respostas da API saem com cache-control: no-store (infra-05)', async () => {
+    const r = await ctx.app.inject({ method: 'GET', url: '/api/clientes', headers: comToken(ctx.tokens.admin) });
+    expect(r.statusCode).toBe(200);
+    expect(r.headers['cache-control']).toBe('no-store');
+    const login = await ctx.app.inject({ method: 'POST', url: '/api/auth/login', payload: { login: 'nao.existe', senha: 'x' } });
+    expect(login.headers['cache-control']).toBe('no-store');
   });
 
   it('exige login nas rotas internas', async () => {
@@ -201,6 +232,16 @@ describe('produtos e códigos do livrinho', () => {
   });
 });
 
+describe('busca de produto', () => {
+  it.runIf(URL_PHP)('% e _ na busca são texto, não curinga (injecao-06)', async () => {
+    await criarProduto({ codigoCurto: 15, nome: 'Melancia', unidade: 'KG', precoCentavos: 300 });
+    const r = await req(ctx.tokens.admin, 'GET', '/api/produtos?busca=%25');
+    expect(r.status).toBe(200);
+    expect(r.corpo).toEqual([]);
+    expect((await req(ctx.tokens.admin, 'GET', '/api/produtos?busca=lanci')).corpo.map((p: any) => p.nome)).toContain('Melancia');
+  });
+});
+
 describe('estoque e compras', () => {
   it('compra soma no saldo e guarda o histórico com custo', async () => {
     const p = await criarProduto({ codigoCurto: 10, nome: 'Banana prata', unidade: 'KG', precoCentavos: 699 });
@@ -231,6 +272,41 @@ describe('estoque e compras', () => {
     const r = await req(ctx.tokens.admin, 'POST', '/api/estoque/ajustes', ajuste);
     expect(r.corpo.saldoMilesimos).toBe(3000);
     expect((await req(ctx.tokens.admin, 'POST', '/api/estoque/ajustes', { ...ajuste, deltaMilesimos: 1000 })).status).toBe(400);
+  });
+
+  it.runIf(URL_PHP)('tetos: valores absurdos recebem 400 e não quebram os relatórios (injecao-02)', async () => {
+    const p = await criarProduto({ codigoCurto: 13, nome: 'Tamarindo', unidade: 'KG', precoCentavos: 900 });
+    const gigante = 9_000_000_000_000_000_000;
+    const compras = [
+      { produtoId: p.id, quantidadeMilesimos: 1000, custoUnitarioCentavos: gigante },
+      { produtoId: p.id, quantidadeMilesimos: gigante, custoUnitarioCentavos: 100 },
+      { produtoId: p.id, quantidadeMilesimos: 1_000_000_001 },
+      { produtoId: p.id, quantidadeMilesimos: 1000, custoUnitarioCentavos: 100_000_001 },
+    ];
+    for (const item of compras) {
+      const r = await req(ctx.tokens.operador, 'POST', '/api/compras', { itens: [item] });
+      expect(r.status, JSON.stringify(item)).toBe(400);
+    }
+    // Cada campo no teto, mas o total (R$ 1 trilhão) passa do teto da compra (injecao-02-bypass): 400.
+    const noTeto = await req(ctx.tokens.operador, 'POST', '/api/compras', {
+      itens: [{ produtoId: p.id, quantidadeMilesimos: 1_000_000_000, custoUnitarioCentavos: 100_000_000 }],
+    });
+    expect(noTeto.status, JSON.stringify(noTeto.corpo)).toBe(400);
+    // Total exatamente no teto (R$ 100 milhões) ainda passa, e o total é inteiro exato.
+    const ok = await req(ctx.tokens.operador, 'POST', '/api/compras', {
+      itens: [{ produtoId: p.id, quantidadeMilesimos: 1_000_000_000, custoUnitarioCentavos: 10_000 }],
+    });
+    expect(ok.status, JSON.stringify(ok.corpo)).toBe(201);
+    const [c] = await ctx.banco.query<{ t: unknown }>('SELECT total_centavos AS t FROM compra WHERE id = $1', [ok.corpo.id]);
+    expect(Number(c!.t)).toBe(10_000_000_000);
+    const ajuste = { produtoId: p.id, tipo: 'AJUSTE', deltaMilesimos: -gigante, motivo: 'contagem' };
+    expect((await req(ctx.tokens.admin, 'POST', '/api/estoque/ajustes', ajuste)).status).toBe(400);
+    expect((await req(ctx.tokens.admin, 'PATCH', `/api/produtos/${p.id}`, { margemSegurancaMilesimos: gigante })).status).toBe(400);
+    const hoje = new Date().toISOString().slice(0, 10);
+    for (const rel of ['margem', 'resultado']) {
+      const r = await req(ctx.tokens.admin, 'GET', `/api/relatorios/${rel}?de=${hoje}&ate=${hoje}`);
+      expect(r.status, `${rel}: ${JSON.stringify(r.corpo)}`).toBe(200);
+    }
   });
 });
 
@@ -326,6 +402,21 @@ describe('fiado semanal do atacado', () => {
     const id = await criarCliente('Restaurante Lua');
     expect((await lancar(ctx.tokens.operador, id, { tipo: 'DEBITO', valorCentavos: 100, ocorridoEm: '2099-01-01T00:00:00Z' })).status).toBe(400);
     expect((await lancar(ctx.tokens.operador, '0192f3a1-0000-7000-8000-000000000000', { tipo: 'DEBITO', valorCentavos: 100 })).status).toBe(404);
+  });
+
+  it.runIf(URL_PHP)('recusa data absurda no passado (antes de 2000) no fiado e na compra (injecao-03)', async () => {
+    const id = await criarCliente('Quitanda Antiga');
+    const r = await lancar(ctx.tokens.operador, id, { tipo: 'PAGAMENTO', valorCentavos: 100, formaPagamento: 'PIX', ocorridoEm: '1000-01-01T00:00:00Z' });
+    expect(r.status).toBe(400);
+    const p = await criarProduto({ codigoCurto: 14, nome: 'Jaca', unidade: 'KG', precoCentavos: 500 });
+    const c = await req(ctx.tokens.admin, 'POST', '/api/compras', { ocorridoEm: '1000-01-01T00:00:00Z', itens: [{ produtoId: p.id, quantidadeMilesimos: 1000 }] });
+    expect(c.status).toBe(400);
+  });
+
+  it.runIf(URL_PHP)('sem login: 401 antes de validar o corpo (não revela os campos) (injecao-04)', async () => {
+    const r = await req(null, 'POST', '/api/clientes/0192f3a1-0000-7000-8000-000000000000/lancamentos', {});
+    expect(r.status).toBe(401);
+    expect(JSON.stringify(r.corpo)).not.toMatch(/valorCentavos/);
   });
 });
 

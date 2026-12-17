@@ -9,7 +9,9 @@ import { textoQuantidade } from '../logica/carrinho.ts';
 import { matrizQr } from '../logica/qr.ts';
 import { etapasDoPedido, pedidoEncerrado, rotuloStatus, tempoParaPagar } from '../logica/pedido.ts';
 import type { PedidoPublico, StatusPedido } from '../logica/tipos.ts';
-import { linkWhatsAppLoja } from '../loja.ts';
+import { LOJA, linkWhatsAppLoja } from '../loja.ts';
+import { imprimirHtml } from '../logica/imprimir.ts';
+import { htmlComprovantePedido } from '@frutas/dominio';
 import { MODO_DEMONSTRACAO, servico, type RespostaPedido } from '../servico.ts';
 
 /** Enquanto o pedido anda, o site pergunta à API de tempos em tempos (a loja muda o status no painel). */
@@ -140,6 +142,24 @@ export function PaginaPedido({ codigo }: { codigo: string }) {
               </div>
             </section>
           )}
+          {aguardando && cobranca?.tipo === 'LINK' && (
+            <section className="cartao-pix" aria-labelledby="link-titulo">
+              <div className="cartao-pix__texto">
+                <h2 id="link-titulo">{cobranca.forma === 'PIX' ? 'Pague com Pix' : 'Pague com cartão de crédito'}</h2>
+                <p className="cartao-pix__valor">{dinheiro(pedido.totalCentavos)}</p>
+                {pedido.reservaAte && <Contagem ate={pedido.reservaAte} aoAcabar={() => void carregar()} />}
+                <p className="cartao-pix__passos-texto">
+                  {cobranca.forma === 'PIX'
+                    ? 'Você vai para a página segura da InfinitePay, que mostra o QR Code e o código Pix. Depois de pagar, volte para cá: o pedido é confirmado sozinho.'
+                    : 'Você vai para a página segura da InfinitePay. O cartão é digitado lá e nunca passa pela loja. Dá para parcelar.'}
+                </p>
+                <a className="botao botao--largo botao--grande" href={cobranca.urlPagamento}>
+                  Ir para a página segura de pagamento
+                </a>
+                <p className="nota">Na página de pagamento você também pode trocar entre Pix e cartão.</p>
+              </div>
+            </section>
+          )}
           {aguardando && cobranca?.simulada && cobranca.tipo === 'PIX' && (
             <button type="button" className="botao botao--largo botao--secundario" disabled={ocupado} onClick={() => void acao(() => servico.simularPagamento(pedido.codigo))}>
               Simular pagamento aprovado
@@ -231,6 +251,11 @@ export function PaginaPedido({ codigo }: { codigo: string }) {
             </div>
           </dl>
           {pedido.temItemPorPeso && <p className="nota">Itens por quilo: a diferença da pesagem é acertada com você pela loja.</p>}
+          {!aguardando && !encerradoSemEntrega && (
+            <button type="button" className="botao botao--secundario botao--largo" onClick={() => imprimirHtml(htmlComprovantePedido(pedido, LOJA.nome))}>
+              Imprimir comprovante (sem valor fiscal)
+            </button>
+          )}
           <a className="link" href="#/">
             Voltar para a loja
           </a>

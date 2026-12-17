@@ -12,7 +12,8 @@ let morango: { id: string }; // bandeja, R$ 12,00
 let laranja: { id: string }; // kg, R$ 8,00
 const dispositivoId = randomUUID();
 let sequencia = 0;
-const ONTEM = '2026-11-04';
+// Ontem no fuso da loja (relativo, não fixo): venda com data de mais de 7 dias vira conflito DATA_RETROATIVA (infra-01).
+const ONTEM = new Date(Date.now() - 27 * 3600_000).toISOString().slice(0, 10);
 const HOJE = dataLocal(new Date());
 
 async function req(token: string | null, method: 'GET' | 'POST' | 'PATCH', url: string, payload?: unknown) {

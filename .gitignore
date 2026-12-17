@@ -22,3 +22,9 @@ docs/IDEIAS_FUTURAS.md
 # Fotos que a cliente mandou pelo WhatsApp (balança com selo do INMETRO, equipamentos da loja): não publicar.
 img/WhatsApp Image*
 .claude/worktrees/
+
+# Permissões locais do Claude Code (por máquina)
+.claude/settings.local.json
+
+# Pacotes gerados para o HostGator
+deploy/hostgator/saida/

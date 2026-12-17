@@ -17,6 +17,9 @@ import {
   type ResumoPedidos,
 } from './logica.ts';
 import css from './Pedidos.module.css';
+import { htmlComprovantePedido } from '@frutas/dominio';
+import { imprimirHtml } from '../../imprimir.ts';
+import { NOME_EMPRESA } from '../../marca.ts';
 
 /** A loja confere os pedidos novos sozinha (o site vende enquanto o caixa trabalha). */
 const ATUALIZAR_MS = 20_000;
@@ -230,6 +233,14 @@ export function PaginaPedidos() {
 
               {p.estornoPendente && (
                 <Aviso tipo="erro">Este pedido foi pago e cancelado: devolva o valor ao cliente pelo banco/gateway.</Aviso>
+              )}
+
+              {p.status !== 'AGUARDANDO_PAGAMENTO' && p.status !== 'EXPIRADO' && p.status !== 'CANCELADO' && (
+                <div className={css.acoes}>
+                  <button type="button" className="botao botao--discreto" onClick={() => imprimirHtml(htmlComprovantePedido(p, NOME_EMPRESA))}>
+                    Imprimir comprovante (sem valor fiscal)
+                  </button>
+                </div>
               )}
 
               {whatsAviso && (

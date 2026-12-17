@@ -177,10 +177,10 @@ export function PaginaFinalizar() {
         <Etapa numero={3} titulo="Pagamento">
           <div className="opcoes" role="radiogroup" aria-label="Forma de pagamento">
             {opcoes.pix && (
-              <Opcao nome="pagamento" marcada={d.pagamento === 'PIX'} aoMarcar={() => campo('pagamento', 'PIX')} icone={<IconePix tamanho={26} />} titulo="Pix" detalhe="O QR Code com o valor exato aparece no próximo passo." />
+              <Opcao nome="pagamento" marcada={d.pagamento === 'PIX'} aoMarcar={() => campo('pagamento', 'PIX')} icone={<IconePix tamanho={26} />} titulo="Pix" detalhe="O QR Code com o valor exato aparece logo depois de fechar o pedido." />
             )}
             {opcoes.cartao && (
-              <Opcao nome="pagamento" marcada={d.pagamento === 'CARTAO'} aoMarcar={() => campo('pagamento', 'CARTAO')} icone={<IconeCartao tamanho={26} />} titulo="Cartão de crédito ou débito" detalhe="Pago na página segura do banco. A loja não vê os dados do cartão." />
+              <Opcao nome="pagamento" marcada={d.pagamento === 'CARTAO'} aoMarcar={() => campo('pagamento', 'CARTAO')} icone={<IconeCartao tamanho={26} />} titulo="Cartão de crédito" detalhe="Em até 12x, na página segura de pagamento. A loja não vê os dados do cartão." />
             )}
           </div>
           <Campo id="observacao" rotulo="Observação para a loja" dica="Opcional. Ex.: bananas mais verdes, por favor.">

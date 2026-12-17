@@ -52,9 +52,9 @@ describe('POST /api/loja/avise-me (pública)', () => {
     expect(String(r.headers['access-control-allow-methods'])).toContain('POST');
   });
 
-  it('o mesmo produto + telefone não duplica (200, mesma resposta)', async () => {
+  it('o mesmo produto + telefone não duplica (201, MESMA resposta: não revela quem já pediu — loja-03)', async () => {
     const r = await pedir({ ...valido(), nome: 'Ana', whatsapp: '+55 11 98888 7777' });
-    expect(r.statusCode).toBe(200);
+    expect(r.statusCode).toBe(201);
     expect(r.json()).toEqual({ registrado: true });
     const [n] = await ctx.banco.query<any>('SELECT count(*)::int AS n FROM aviso_chegada');
     expect(n.n).toBe(1);

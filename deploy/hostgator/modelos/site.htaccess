@@ -1,0 +1,52 @@
+# Raiz de cada site (sistema e loja): HTTPS obrigatório, cabeçalhos de segurança e rotas da aplicação (SPA).
+Options -Indexes
+RewriteEngine On
+
+# Validação do certificado (AutoSSL/Let's Encrypt, HTTP-01): /.well-known/ responde em HTTP e não cai na regra de
+# arquivos ocultos (antes dava 403 e a renovação podia falhar em silêncio — achado infra-03).
+RewriteRule ^\.well-known/(acme-challenge|pki-validation)/ - [L]
+
+# Sempre HTTPS (o cPanel emite o certificado grátis). Sem olhar X-Forwarded-Proto: a HostGator não tem proxy na
+# frente, então esse cabeçalho viria do próprio cliente e pulava o redirecionamento (achado infra-08).
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Arquivos ocultos (.git, .env…) nunca são servidos.
+RewriteRule (^|/)\. - [F]
+
+# /api/* é da API (pasta api/ com o próprio .htaccess).
+RewriteRule ^api(/|$) - [L]
+
+# Qualquer outro caminho que não seja arquivo existente abre o index.html (rotas do React).
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [L]
+
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "DENY"
+  Header always unset X-Powered-By
+  # Recursos do navegador: só a porta serial/USB (balança e impressora do caixa); câmera, microfone etc. desligados.
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), serial=(self), usb=(self)"
+  # CSP (achado infra-04). Os marcadores de script-src e connect-src são preenchidos pelo montar.mjs (hash do script do
+  # tema no index.html; URL da API da loja). Fontes do Google; fotos data:/blob:. Validada no navegador em 17/12/2026.
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' __SCRIPTS_EMBUTIDOS__; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' __CONECTAR__; worker-src 'self'; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+  # Arquivos com hash no nome (pasta assets/): cache "para sempre". Antes valia para QUALQUER .js e pegava também o
+  # sw.js/registerSW.js, que ficavam "immutable" por 1 ano (achado infra-07).
+  <If "%{REQUEST_URI} =~ m#^/assets/#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+  <FilesMatch "\.(woff2?|png|svg|webp|jpg)$">
+    Header set Cache-Control "public, max-age=86400"
+  </FilesMatch>
+  # O service worker e o index.html não podem ficar presos no cache (atualização do caixa). Vem por último: ganha.
+  <FilesMatch "^(index\.html|sw\.js|registerSW\.js|manifest\.webmanifest|workbox-.*\.js)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+</IfModule>

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eanDoLivrinho } from '@frutas/dominio';
 import { comToken, novoContexto, type Contexto } from './ajuda.ts';
+import { URL_PHP } from './ajudaPhp.ts';
 
 let ctx: Contexto;
 let morango: { id: string }; // bandeja, R$ 12,00
@@ -11,7 +12,8 @@ const dispositivoId = randomUUID();
 let sequencia = 0;
 
 /** Datas sempre no passado (a API trata futuro como relógio divergente). */
-const ONTEM = '2026-11-04';
+// Ontem no fuso da loja (relativo, não fixo): venda com data de mais de 7 dias vira conflito DATA_RETROATIVA (infra-01).
+const ONTEM = new Date(Date.now() - 27 * 3600_000).toISOString().slice(0, 10);
 const instanteOntem = (hora = '10:00') => `${ONTEM}T${hora}:00-03:00`;
 
 async function req(token: string | null, method: 'GET' | 'POST' | 'PATCH', url: string, payload?: unknown) {
@@ -306,6 +308,33 @@ describe('sincronização de vendas do balcão', () => {
     const r = await sincronizar([venda({ criadaEm: futuro })]);
     expect(r.corpo.resultados[0].status).toBe('APLICADA');
     expect(r.corpo.resultados[0].conflitos.map((c: any) => c.tipo)).toContain('RELOGIO_DIVERGENTE');
+  });
+
+  it.runIf(URL_PHP)('OPERADOR enviando venda em nome da ADMIN: conflitos AUTORIA_DIFERENTE e DESCONTO_SEM_PERMISSAO; guarda quem sincronizou (infra-01)', async () => {
+    const usuarios = await ctx.banco.query<{ id: string; login: string }>('SELECT id, login FROM usuario');
+    const admin = usuarios.find((u) => u.login === 'ketlyn')!.id;
+    const operador = usuarios.find((u) => u.login === 'caixa1')!.id;
+    const v = venda({ usuarioId: admin, descontoCentavos: 400, totalCentavos: 2000, pagamentos: [{ forma: 'DINHEIRO', valorCentavos: 2000 }] });
+    const r = await sincronizar([v]);
+    expect(r.corpo.resultados[0].status).toBe('APLICADA');
+    expect(r.corpo.resultados[0].conflitos.map((c: any) => c.tipo).sort()).toEqual(['AUTORIA_DIFERENTE', 'DESCONTO_SEM_PERMISSAO']);
+    const [linha] = await ctx.banco.query<{ usuario_id: string; sincronizado_por_usuario_id: string }>(
+      'SELECT usuario_id, sincronizado_por_usuario_id FROM venda WHERE id = $1',
+      [v.id],
+    );
+    expect(linha).toEqual({ usuario_id: admin, sincronizado_por_usuario_id: operador });
+    // A ADMIN sincronizando venda do operador (troca de operador no caixa) segue sem conflito de autoria.
+    const doOperador = venda({ usuarioId: operador });
+    const r2 = await sincronizar([doOperador], ctx.tokens.admin);
+    expect(r2.corpo.resultados[0]).toMatchObject({ status: 'APLICADA', conflitos: [] });
+  });
+
+  it.runIf(URL_PHP)('venda com data muito antiga é aplicada com conflito DATA_RETROATIVA (infra-01)', async () => {
+    const r = await sincronizar([venda({ criadaEm: '2020-01-07T12:00:00.000Z' })]);
+    expect(r.corpo.resultados[0].status).toBe('APLICADA');
+    expect(r.corpo.resultados[0].conflitos.map((c: any) => c.tipo)).toContain('DATA_RETROATIVA');
+    const recente = await sincronizar([venda({ criadaEm: new Date(Date.now() - 2 * 24 * 3600_000).toISOString() })]);
+    expect(recente.corpo.resultados[0].conflitos.map((c: any) => c.tipo)).not.toContain('DATA_RETROATIVA');
   });
 
   it('lacuna na sequência do caixa é aplicada com conflito LACUNA_SEQUENCIA', async () => {

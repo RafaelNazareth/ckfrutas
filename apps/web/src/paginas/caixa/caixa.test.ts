@@ -202,7 +202,8 @@ function vendaFila(seq: number): VendaFila {
   return montarVendaFila({
     id: U(seq),
     sequencia: seq,
-    criadaEm: '2026-11-05T10:00:00.000Z',
+    // Recente (relativa a hoje): enviadas com mais de 30 dias saem do aparelho depois da sincronização (infra-06).
+    criadaEm: new Date(Date.now() - 3_600_000).toISOString(),
     usuarioId: U(800),
     itens: [item(SUCO, 1000)],
     pagamentos: [{ forma: 'PIX', valorCentavos: 1250 }],
@@ -248,6 +249,24 @@ describe('aplicar resultados', () => {
 });
 
 describe('sincronizar fila', () => {
+  it('depois de enviar, apaga do aparelho as vendas já enviadas há mais de 30 dias; pendentes e rejeitadas ficam (infra-06)', async () => {
+    const arm = await armComVendas(3);
+    const [antiga, recente, rejeitada] = await arm.listarVendas();
+    await arm.atualizarVendas([
+      { ...antiga!, status: 'ENVIADA', criadaEm: '2026-10-01T10:00:00.000Z' },
+      { ...recente!, status: 'ENVIADA', criadaEm: '2026-11-30T10:00:00.000Z' },
+      { ...rejeitada!, status: 'REJEITADA', criadaEm: '2026-09-01T10:00:00.000Z' },
+    ]);
+    await arm.adicionarVenda((seq) => vendaFila(seq));
+    const enviar = async (c: CorpoSincronizar) => ({ resultados: c.vendas.map((v) => ({ id: v.id, status: 'APLICADA' as const, conflitos: [] })) });
+    await sincronizarFila(arm, enviar, { agora: () => new Date('2026-12-17T12:00:00.000Z') });
+    // (a 4ª venda, criada "agora" pelo vendaFila, é recente em relação a qualquer data de execução ≥ 2026-12-17)
+    const sobraram = await arm.listarVendas();
+    expect(sobraram.map((v) => v.id).sort()).toEqual([recente!.id, rejeitada!.id, U(4)].sort());
+    // A numeração não volta para trás depois de apagar.
+    expect((await arm.adicionarVenda((seq) => vendaFila(seq))).sequencia).toBe(5);
+  });
+
   it('envia em lotes, em ordem, e não reenvia o que já foi', async () => {
     const arm = await armComVendas(5);
     const chamadas: CorpoSincronizar[] = [];

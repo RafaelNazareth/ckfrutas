@@ -79,6 +79,9 @@ export function dividirEmLotes<T>(lista: readonly T[], tamanho: number): T[][] {
   return lotes;
 }
 
+/** Vendas já enviadas ficam no aparelho por este tempo (conferência do dia/semana); depois saem. */
+export const DIAS_GUARDAR_ENVIADAS = 30;
+
 export async function sincronizarFila(
   arm: ArmazenamentoCaixa,
   enviar: EnviarLote,
@@ -113,6 +116,12 @@ export async function sincronizarFila(
     enviadas += r.confirmadas;
     rejeitadas.push(...r.rejeitadas);
     comConflito.push(...r.comConflito);
+  }
+  // Higiene (achado infra-06): o histórico já enviado não fica para sempre no aparelho da loja.
+  try {
+    await arm.podarEnviadas(new Date(agora().getTime() - DIAS_GUARDAR_ENVIADAS * 86_400_000).toISOString());
+  } catch {
+    // falhar a limpeza não pode atrapalhar a venda
   }
   return { tipo: 'OK', enviadas, rejeitadas, comConflito };
 }

@@ -3,7 +3,7 @@ import { LimiteLogin } from '../src/limiteLogin.ts';
 
 describe('LimiteLogin (tentativas de senha errada)', () => {
   const MIN = 60_000;
-  it('bloqueia depois de 5 erros seguidos no mesmo login, por 15 minutos', () => {
+  it('bloqueia depois de 5 erros seguidos no mesmo login e endereço, por 15 minutos', () => {
     let agora = 0;
     const l = new LimiteLogin({ agora: () => agora });
     for (let i = 0; i < 5; i++) {
@@ -11,14 +11,16 @@ describe('LimiteLogin (tentativas de senha errada)', () => {
       l.falhou('ketlyn', '1.1.1.1');
     }
     expect(l.bloqueadoAte('ketlyn', '1.1.1.1')).toBe(15 * MIN);
-    expect(l.bloqueadoAte('KETLYN', '9.9.9.9')).toBe(15 * MIN); // o login, de qualquer lugar
+    expect(l.bloqueadoAte('KETLYN', '1.1.1.1')).toBe(15 * MIN);
+    // De outro endereço o login segue entrando: um anônimo não tranca a conta de outra pessoa (auth-02).
+    expect(l.bloqueadoAte('ketlyn', '9.9.9.9')).toBeNull();
     agora = 15 * MIN;
     expect(l.bloqueadoAte('ketlyn', '1.1.1.1')).toBeNull();
   });
   it('acerto zera a contagem do login', () => {
     const l = new LimiteLogin({ agora: () => 0 });
     for (let i = 0; i < 4; i++) l.falhou('ana', 'ip');
-    l.acertou('ana');
+    l.acertou('ana', 'ip');
     for (let i = 0; i < 4; i++) l.falhou('ana', 'ip');
     expect(l.bloqueadoAte('ana', 'ip')).toBeNull();
   });

@@ -24,7 +24,15 @@ export interface ArmazenamentoCaixa {
   listarVendas(status?: StatusFila): Promise<VendaFila[]>;
   /** Grava as vendas (mesma chave `id`), em uma transação. */
   atualizarVendas(vendas: readonly VendaFila[]): Promise<void>;
+  /**
+   * Apaga do aparelho as vendas JÁ NO SERVIDOR (ENVIADA/RESOLVIDA) criadas antes de `antesDe` (ISO). Nunca toca em
+   * PENDENTE/REJEITADA. O servidor guarda tudo; o aparelho não precisa do histórico (achado infra-06). Devolve quantas.
+   */
+  podarEnviadas(antesDe: string): Promise<number>;
 }
+
+/** Status que já estão no servidor (podem sair do aparelho). */
+export const STATUS_PODAVEIS: readonly StatusFila[] = ['ENVIADA', 'RESOLVIDA'];
 
 export function porSequencia(a: VendaFila, b: VendaFila): number {
   return a.sequencia - b.sequencia;
@@ -70,6 +78,16 @@ export class ArmazenamentoMemoria implements ArmazenamentoCaixa {
   }
   async atualizarVendas(vendas: readonly VendaFila[]) {
     for (const v of vendas) this.vendas.set(v.id, clonar(v));
+  }
+  async podarEnviadas(antesDe: string) {
+    let n = 0;
+    for (const v of [...this.vendas.values()]) {
+      if (STATUS_PODAVEIS.includes(v.status) && v.criadaEm < antesDe) {
+        this.vendas.delete(v.id);
+        n += 1;
+      }
+    }
+    return n;
   }
 }
 

@@ -1,13 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { comToken, novoContexto, type Contexto } from './ajuda.ts';
+import { clienteDeTeste, comToken, novoContexto, type Contexto } from './ajuda.ts';
 
 /** Cupons de desconto do site (doc 32 item K; migração 015). */
 let ctx: Contexto;
 let codigoCurto = 700;
 
 async function req(token: string | null, method: 'GET' | 'POST', url: string, payload?: unknown) {
-  const r = await ctx.app.inject({ method, url, ...(payload === undefined ? {} : { payload: payload as object }), headers: token ? comToken(token) : {} });
+  // Pedido do site: cada um de um endereço (freio por endereço tem teste próprio — ver clienteDeTeste).
+  const ip = method === 'POST' && url === '/api/loja/pedidos' ? { remoteAddress: clienteDeTeste().ip } : {};
+  const r = await ctx.app.inject({ method, url, ...(payload === undefined ? {} : { payload: payload as object }), headers: token ? comToken(token) : {}, ...ip });
   return { status: r.statusCode, texto: r.body, corpo: r.body ? (r.json() as any) : null };
 }
 
@@ -20,7 +22,7 @@ async function produto(preco = 1000): Promise<string> {
 
 const pedido = (produtoId: string, cupom?: string, qtd = 3000) => ({
   idempotencia: randomUUID(),
-  cliente: { nome: 'Ana', telefone: '11987654321' },
+  cliente: { nome: 'Ana', telefone: clienteDeTeste().telefone },
   entrega: { tipo: 'RETIRADA' },
   pagamento: 'PIX',
   itens: [{ produtoId, quantidadeMilesimos: qtd }],

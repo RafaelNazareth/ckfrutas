@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { crc16Pix } from '@frutas/dominio';
-import { comToken, novoContexto, type Contexto } from './ajuda.ts';
+import { clienteDeTeste, comToken, novoContexto, type Contexto } from './ajuda.ts';
 import { GatewayPixManual } from '../src/pagamento/pixManual.ts';
 
 /**
@@ -19,6 +19,8 @@ async function req(token: string | null, method: Metodo, url: string, payload?: 
     url,
     ...(payload === undefined ? {} : { payload: payload as object }),
     headers: token ? comToken(token) : {},
+    // Pedido do site: cada um de um endereço (freio por endereço tem teste próprio — ver clienteDeTeste).
+    ...(method === 'POST' && url === '/api/loja/pedidos' ? { remoteAddress: clienteDeTeste().ip } : {}),
   });
   return { status: r.statusCode, texto: r.body, corpo: r.body ? (r.json() as any) : null };
 }
@@ -41,7 +43,7 @@ async function criarProduto(precoCentavos = 1000, compraMilesimos = 10_000): Pro
 function novoPedido(produtoId: string, over: Record<string, unknown> = {}) {
   return {
     idempotencia: randomUUID(),
-    cliente: { nome: 'Maria', telefone: '11987654321' },
+    cliente: { nome: 'Maria', telefone: clienteDeTeste().telefone },
     entrega: { tipo: 'RETIRADA' },
     pagamento: 'PIX',
     itens: [{ produtoId, quantidadeMilesimos: 2000 }],
